@@ -24,10 +24,10 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed befor
 - [x] `GET /users/me`; mass-assignment test
 
 ## M3 — Movies
-- [ ] Movie model with unique (title, year) collation index
-- [ ] Create, read, edit, delete with ownership check (`canModify`)
-- [ ] Search, filter, sort, pagination on `GET /movies`
-- [ ] Duplicate and concurrent-create tests
+- [x] Movie model with unique (title, year) collation index
+- [x] Create, read, edit, delete with ownership check (`canModify`)
+- [x] Search, filter, sort, pagination on `GET /movies`
+- [x] Duplicate and concurrent-create tests
 
 ## M4 — Reviews and ratings
 - [ ] Review model with unique (movie, author) index
