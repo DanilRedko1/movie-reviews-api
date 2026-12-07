@@ -187,8 +187,10 @@ describe('GET /movies', () => {
     it('actor', async () => expect(await titles('actor=weaver')).toEqual(['Alien']));
     it('two filters together', async () =>
       expect(await titles('genre=sci-fi&year=1979')).toEqual(['Alien']));
-    it('sorts by title descending', async () =>
-      expect(await titles('order=desc')).toEqual(['Heat', 'Aliens', 'Alien']));
+    it('sorts by title descending', async () => {
+      const res = await request(app).get('/movies?sort=title&order=desc');
+      expect(res.body.items.map((m: { title: string }) => m.title)).toEqual(['Heat', 'Aliens', 'Alien']);
+    });
     it('total counts all matches, not the page', async () => {
       const res = await request(app).get('/movies?genre=sci-fi&limit=1');
       expect(res.body).toMatchObject({ total: 2, limit: 1 });
