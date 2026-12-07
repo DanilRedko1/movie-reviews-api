@@ -13,7 +13,8 @@ export const registerBody = z.strictObject({
   password: z
     .string()
     .refine((s) => byteLength(s) >= 8, 'Must be at least 8 bytes')
-    .refine(passwordMax, 'Must be at most 72 bytes'),
+    .refine(passwordMax, 'Must be at most 72 bytes')
+    .meta({ description: 'Between 8 and 72 bytes in UTF-8 (bcrypt limit)' }),
 });
 
 export const loginBody = z.strictObject({

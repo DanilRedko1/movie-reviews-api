@@ -3,6 +3,7 @@ import { createApp } from '../../src/app';
 import { User } from '../../src/models/user.model';
 import { loginResponseSchema, tokenPairSchema } from '../../src/schemas/auth.schema';
 import { userDtoSchema } from '../../src/schemas/user.schema';
+import { signRefreshToken } from '../../src/services/token.service';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
 import { createUser } from '../helpers/factories';
 
@@ -148,7 +149,6 @@ describe('POST /auth/logout', () => {
 
   it('rejects a validly signed refresh token that was never stored with 401', async () => {
     const { user } = await createUser();
-    const { signRefreshToken } = await import('../../src/services/token.service');
     const res = await request(app).post('/auth/logout').send({ refreshToken: signRefreshToken(user.id) });
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('UNAUTHENTICATED');

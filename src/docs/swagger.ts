@@ -1,6 +1,8 @@
 import path from 'node:path';
 import swaggerJsdoc from 'swagger-jsdoc';
 import { z } from 'zod';
+import { loginBody, loginResponseSchema, refreshBody, registerBody, tokenPairSchema } from '../schemas/auth.schema';
+import { userDtoSchema } from '../schemas/user.schema';
 
 const errorSchema = z.object({
   error: z.object({
@@ -10,8 +12,27 @@ const errorSchema = z.object({
   }),
 });
 
+// Add a schema here and `$ref: '#/components/schemas/<Name>'` works in any @openapi block.
+// Default (output) mode: the only transforms are trim/lowercase, and input mode would drop
+// the email format that the pipe carries.
+const documentedSchemas: Record<string, z.ZodType> = {
+  Error: errorSchema,
+  User: userDtoSchema,
+  RegisterRequest: registerBody,
+  LoginRequest: loginBody,
+  RefreshRequest: refreshBody,
+  TokenPair: tokenPairSchema,
+  LoginResponse: loginResponseSchema,
+};
+
 export function buildOpenApiDocument(): Record<string, unknown> {
-  const errorJsonSchema = z.toJSONSchema(errorSchema);
+  const schemas = Object.fromEntries(
+    Object.entries(documentedSchemas).map(([name, schema]) => {
+      const jsonSchema: Record<string, unknown> = z.toJSONSchema(schema);
+      delete jsonSchema.$schema; // OpenAPI 3.1 documents carry their own dialect
+      return [name, jsonSchema];
+    }),
+  );
   // Same extension as this file: .ts from source (tsx, ts-jest), .js when built.
   const routes = path.resolve(__dirname, '..', 'routes', `*${path.extname(__filename)}`);
   return swaggerJsdoc({
@@ -20,7 +41,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
       info: { title: 'Movie Reviews API', version: '1.0.0' },
       components: {
         securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
-        schemas: { Error: errorJsonSchema },
+        schemas,
       },
     },
     // Forward slashes only: backslashes break globbing on Windows.
