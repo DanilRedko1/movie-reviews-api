@@ -11,7 +11,7 @@ const errorSchema = z.object({
 });
 
 export function buildOpenApiDocument(): Record<string, unknown> {
-  const { $schema: _ignored, ...errorJsonSchema } = z.toJSONSchema(errorSchema);
+  const errorJsonSchema = z.toJSONSchema(errorSchema);
   // Same extension as this file: .ts from source (tsx, ts-jest), .js when built.
   const routes = path.resolve(__dirname, '..', 'routes', `*${path.extname(__filename)}`);
   return swaggerJsdoc({

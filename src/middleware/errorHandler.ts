@@ -48,7 +48,6 @@ function mapError(err: unknown): Mapped {
 }
 
 // Express recognises an error handler by its four-argument signature.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (res.headersSent) return _next(err);
   const { status, code, message, details } = mapError(err);
