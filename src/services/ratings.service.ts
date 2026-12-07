@@ -1,10 +1,22 @@
+import { Types } from 'mongoose';
+import { Review } from '../models/review.model';
+
 export type RatingStats = { reviewCount: number; averageRating: number | null };
 
 export const NO_RATINGS: RatingStats = { reviewCount: 0, averageRating: null };
 
-// Stub: the Review model arrives with the reviews milestone, which replaces this body with the
-// $match / $group aggregation. Movies without an entry have no reviews.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub, the parameter is used by the real aggregation
-export async function getRatingStats(_movieIds: string[]): Promise<Map<string, RatingStats>> {
-  return new Map();
+// Movies without reviews are absent from the map; callers fall back to NO_RATINGS.
+export async function getRatingStats(movieIds: string[]): Promise<Map<string, RatingStats>> {
+  if (movieIds.length === 0) return new Map();
+  // aggregate() does not cast strings to ObjectId, so convert here.
+  const rows = await Review.aggregate<{ _id: Types.ObjectId; reviewCount: number; averageRating: number }>([
+    { $match: { movie: { $in: movieIds.map((id) => new Types.ObjectId(id)) } } },
+    { $group: { _id: '$movie', reviewCount: { $sum: 1 }, averageRating: { $avg: '$rating' } } },
+  ]);
+  return new Map(
+    rows.map((row) => [
+      row._id.toString(),
+      { reviewCount: row.reviewCount, averageRating: Math.round(row.averageRating * 100) / 100 },
+    ]),
+  );
 }

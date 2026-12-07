@@ -1,4 +1,5 @@
 import type { MovieDto } from '../schemas/movie.schema';
+import type { ReviewDto } from '../schemas/review.schema';
 import type { UserDto } from '../schemas/user.schema';
 import { NO_RATINGS, type RatingStats } from '../services/ratings.service';
 
@@ -17,6 +18,29 @@ export function toUserDto(user: UserLike): UserDto {
     name: user.name,
     role: user.role,
     createdAt: user.createdAt.toISOString(),
+  };
+}
+
+interface ReviewLike {
+  _id: { toString(): string };
+  movie: { toString(): string };
+  author: { toString(): string };
+  rating: number;
+  text: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// authorName is undefined when the author's user document no longer exists.
+export function toReviewDto(review: ReviewLike, authorName?: string): ReviewDto {
+  return {
+    id: review._id.toString(),
+    movieId: review.movie.toString(),
+    author: { id: review.author.toString(), name: authorName ?? 'Deleted user' },
+    rating: review.rating,
+    text: review.text,
+    createdAt: review.createdAt.toISOString(),
+    updatedAt: review.updatedAt.toISOString(),
   };
 }
 

@@ -1,6 +1,7 @@
 import mongoose, { type QueryFilter } from 'mongoose';
 import { AppError } from '../errors/AppError';
 import { Movie, type IMovie, type MovieDocument } from '../models/movie.model';
+import { Review } from '../models/review.model';
 import type { CreateMovieBody, ListMoviesQuery, UpdateMovieBody } from '../schemas/movie.schema';
 import { canModify, type Actor } from './policy';
 import { getRatingStats, NO_RATINGS, type RatingStats } from './ratings.service';
@@ -98,8 +99,11 @@ export async function updateMovie(actor: Actor, id: string, patch: UpdateMovieBo
   return { movie, stats: stats.get(movie.id) ?? NO_RATINGS };
 }
 
-// Reviews of the movie are removed by the reviews milestone.
 export async function deleteMovie(actor: Actor, id: string): Promise<void> {
   const movie = await findModifiable(actor, id);
   await movie.deleteOne();
+  // shortcut: no transaction (needs a replica set), so a review created in the same instant as the
+  // delete can be left orphaned; it is unreachable through movie routes. Upgrade to a transaction
+  // once the deployment runs a replica set.
+  await Review.deleteMany({ movie: movie._id });
 }
