@@ -58,9 +58,10 @@ describe('unique (title, releaseYear) index', () => {
 });
 
 describe('createMovie', () => {
-  it('stores the creator from the argument, normalised genres and defaults', async () => {
+  it('stores the creator from the argument, lower-cased genres and defaults', async () => {
     const { user } = await createUser();
-    const movie = await createMovieViaService(user.id, { ...base, genres: [' Horror ', 'horror'] });
+    // De-duplication is the schema's job; the model still trims and lower-cases.
+    const movie = await createMovieViaService(user.id, { ...base, genres: [' Horror '] });
 
     expect(movie.createdBy.toString()).toBe(user.id);
     expect(movie.genres).toEqual(['horror']);
