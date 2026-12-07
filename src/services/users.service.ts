@@ -9,6 +9,13 @@ export async function getUserById(id: string): Promise<UserDocument> {
   return user;
 }
 
+export async function changeRole(actorId: string, targetId: string, role: 'user' | 'admin'): Promise<UserDocument> {
+  if (actorId === targetId) throw new AppError(403, 'FORBIDDEN', 'You cannot change your own role');
+  const user = await User.findByIdAndUpdate(targetId, { role }, { returnDocument: 'after' });
+  if (!user) throw new AppError(404, 'NOT_FOUND', 'User not found');
+  return user;
+}
+
 /** Idempotent: creates the admin, promotes an existing user (password untouched), or does nothing. */
 export async function ensureAdmin(input: {
   email: string;

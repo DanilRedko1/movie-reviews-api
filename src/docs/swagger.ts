@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { loginBody, loginResponseSchema, refreshBody, registerBody, tokenPairSchema } from '../schemas/auth.schema';
 import { createMovieBody, movieDtoSchema, moviePageSchema, updateMovieBody } from '../schemas/movie.schema';
 import { createReviewBody, reviewDtoSchema, reviewPageSchema, updateReviewBody } from '../schemas/review.schema';
-import { userDtoSchema } from '../schemas/user.schema';
+import { updateRoleBody, userDtoSchema } from '../schemas/user.schema';
 
 const errorSchema = z.object({
   error: z.object({
@@ -20,6 +20,7 @@ const errorSchema = z.object({
 const documentedSchemas: Record<string, z.ZodType> = {
   Error: errorSchema,
   User: userDtoSchema,
+  UpdateRoleRequest: updateRoleBody,
   RegisterRequest: registerBody,
   LoginRequest: loginBody,
   RefreshRequest: refreshBody,
