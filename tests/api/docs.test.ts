@@ -13,6 +13,11 @@ const EXPECTED_PATHS: Array<[string, string]> = [
   ['get', '/movies/{id}'],
   ['patch', '/movies/{id}'],
   ['delete', '/movies/{id}'],
+  ['get', '/movies/{movieId}/reviews'],
+  ['post', '/movies/{movieId}/reviews'],
+  ['get', '/reviews/{id}'],
+  ['patch', '/reviews/{id}'],
+  ['delete', '/reviews/{id}'],
 ];
 
 const app = createApp();
