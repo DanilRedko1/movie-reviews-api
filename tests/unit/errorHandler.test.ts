@@ -53,6 +53,13 @@ describe('errorHandler', () => {
     expect(body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it.each(['status', 'statusCode'])('maps a framework 4xx error carrying %s to 400 Malformed request without logging', (key) => {
+    const { status, body } = run(Object.assign(new Error('Failed to decode param'), { [key]: 400 }));
+    expect(status).toBe(400);
+    expect(body).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Malformed request' } });
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   it('maps a Mongo duplicate key (11000) to 409 CONFLICT', () => {
     const { status, body } = run(new mongoose.mongo.MongoServerError({ code: 11000, message: 'E11000 dup' }));
     expect(status).toBe(409);

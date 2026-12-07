@@ -29,6 +29,12 @@ function mapError(err: unknown): Mapped {
   if (type === 'entity.parse.failed') {
     return { status: 400, code: 'VALIDATION_ERROR', message: 'Malformed JSON body' };
   }
+  // http-errors raised by Express/body-parser (bad URL encoding, unsupported charset, ...).
+  const { status, statusCode } = (err ?? {}) as { status?: unknown; statusCode?: unknown };
+  const httpStatus = status ?? statusCode;
+  if (typeof httpStatus === 'number' && httpStatus >= 400 && httpStatus < 500) {
+    return { status: 400, code: 'VALIDATION_ERROR', message: 'Malformed request' };
+  }
   if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
     return { status: 409, code: 'CONFLICT', message: 'Resource already exists' };
   }
