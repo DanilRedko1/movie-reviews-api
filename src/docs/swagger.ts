@@ -3,6 +3,7 @@ import swaggerJsdoc from 'swagger-jsdoc';
 import { z } from 'zod';
 import { loginBody, loginResponseSchema, refreshBody, registerBody, tokenPairSchema } from '../schemas/auth.schema';
 import { createMovieBody, movieDtoSchema, moviePageSchema, updateMovieBody } from '../schemas/movie.schema';
+import { createReviewBody, reviewDtoSchema, reviewPageSchema, updateReviewBody } from '../schemas/review.schema';
 import { userDtoSchema } from '../schemas/user.schema';
 
 const errorSchema = z.object({
@@ -28,6 +29,10 @@ const documentedSchemas: Record<string, z.ZodType> = {
   CreateMovieRequest: createMovieBody,
   UpdateMovieRequest: updateMovieBody,
   MoviePage: moviePageSchema,
+  Review: reviewDtoSchema,
+  CreateReviewRequest: createReviewBody,
+  UpdateReviewRequest: updateReviewBody,
+  ReviewPage: reviewPageSchema,
 };
 
 export function buildOpenApiDocument(): Record<string, unknown> {

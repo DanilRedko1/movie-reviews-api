@@ -30,11 +30,11 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed befor
 - [x] Duplicate and concurrent-create tests
 
 ## M4 — Reviews and ratings
-- [ ] Review model with unique (movie, author) index
-- [ ] Nested create and list, get, edit, delete
-- [ ] `getRatingStats` in movie list and detail
-- [ ] Cascade delete of reviews with their movie
-- [ ] Concurrent duplicate review test
+- [x] Review model with unique (movie, author) index
+- [x] Nested create and list, get, edit, delete
+- [x] `getRatingStats` in movie list and detail
+- [x] Cascade delete of reviews with their movie
+- [x] Concurrent duplicate review test
 
 ## M5 — Roles
 - [ ] `requireRole` middleware

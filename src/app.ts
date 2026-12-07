@@ -7,6 +7,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { createAuthRateLimiter } from './middleware/rateLimit';
 import { createAuthRouter } from './routes/auth.routes';
 import { moviesRouter } from './routes/movies.routes';
+import { reviewsRouter } from './routes/reviews.routes';
 import { usersRouter } from './routes/users.routes';
 
 export function createApp(options: { authRateLimitMax?: number } = {}): Express {
@@ -24,6 +25,7 @@ export function createApp(options: { authRateLimitMax?: number } = {}): Express 
   app.use('/auth', createAuthRouter(authRateLimiter));
   app.use('/users', usersRouter);
   app.use('/movies', moviesRouter);
+  app.use(reviewsRouter);
 
   app.use((req, _res, next) => {
     next(new AppError(404, 'NOT_FOUND', `Route ${req.method} ${req.path} not found`));
