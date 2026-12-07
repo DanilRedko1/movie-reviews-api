@@ -8,4 +8,5 @@ module.exports = {
   globalTeardown: '<rootDir>/tests/helpers/globalTeardown.ts',
   setupFiles: ['<rootDir>/tests/helpers/env.ts'],
   collectCoverageFrom: ['src/**/*.ts', '!src/server.ts', '!src/scripts/**'],
+  coverageThreshold: { global: { lines: 85, branches: 80 } },
 };
