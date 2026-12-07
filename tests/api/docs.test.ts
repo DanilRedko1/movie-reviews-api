@@ -8,6 +8,11 @@ const EXPECTED_PATHS: Array<[string, string]> = [
   ['post', '/auth/refresh'],
   ['post', '/auth/logout'],
   ['get', '/users/me'],
+  ['get', '/movies'],
+  ['post', '/movies'],
+  ['get', '/movies/{id}'],
+  ['patch', '/movies/{id}'],
+  ['delete', '/movies/{id}'],
 ];
 
 const app = createApp();
