@@ -8,6 +8,7 @@ const EXPECTED_PATHS: Array<[string, string]> = [
   ['post', '/auth/refresh'],
   ['post', '/auth/logout'],
   ['get', '/users/me'],
+  ['patch', '/users/{id}/role'],
   ['get', '/movies'],
   ['post', '/movies'],
   ['get', '/movies/{id}'],
