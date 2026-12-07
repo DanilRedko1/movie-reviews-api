@@ -43,8 +43,23 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed befor
 - [x] Admin override on movies and reviews
 
 ## M6 — Docs and release
-- [ ] Swagger audit: every route documented, `EXPECTED_PATHS` complete
-- [ ] Coverage thresholds on
-- [ ] README: setup, run, test, Swagger, demo-video checklist
-- [ ] `requests.http`, `docs/RELEASE.md`
-- [ ] Tag `v1.0.0`
+- [x] Swagger audit: every route documented, statuses, security and `$ref`s checked against the SPEC table
+- [x] Coverage thresholds on
+- [x] README: setup, run, test, Swagger, demo-video checklist
+- [x] `requests.http`, `docs/RELEASE.md`
+- [ ] Tag `v1.0.0` (maintainers, after the first push and green CI)
+
+## Review
+
+What was built:
+- M0: scaffold, test harness, `createApp`, CI workflow, 404/400/413 skeleton tests.
+- M1: Zod env parsing, `AppError`, central error handler, `validate` middleware.
+- M2: users, register, login, `authenticate`, refresh rotation with reuse revocation, logout, auth rate limit, `GET /users/me`.
+- M3: movies with unique (title, year) index, ownership via `canModify`, search, filter, sort, pagination.
+- M4: reviews with unique (movie, author) index, computed `reviewCount` and `averageRating`, cascade delete.
+- M5: `requireRole`, `seed:admin`, `PATCH /users/:id/role`, admin override.
+- M6: Swagger audit test against the SPEC table (no documentation defects found), coverage gate, README, `requests.http`, `docs/RELEASE.md`.
+
+Final numbers: 25 suites, 396 tests (unit 132, integration 58, API 206), all passing. Coverage 97.94% lines, 94.28% branches (gate 85 / 80).
+
+Remains for people: first push and CI check on GitHub, record the demo video (checklist in the README), create the `v1.0.0` tag, prepare the submission file.

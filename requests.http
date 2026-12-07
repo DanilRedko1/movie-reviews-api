@@ -1,0 +1,138 @@
+# VS Code REST Client (extension "REST Client"). Click "Send Request" above each request, top to bottom.
+# Needs the server running (npm run dev) and, for the admin steps, `npm run seed:admin` done.
+# The passwords below are examples only.
+
+@baseUrl = http://localhost:3000
+@fanEmail = fan1@example.com
+@otherEmail = fan2@example.com
+@examplePassword = Password123
+
+# Set these to the ADMIN_EMAIL / ADMIN_PASSWORD you put in .env before running seed:admin.
+@adminEmail = admin@example.com
+@adminPassword = ChangeMe12345
+
+### 1. Register the first user
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "email": "{{fanEmail}}", "name": "Fan One", "password": "{{examplePassword}}" }
+
+### 2. Log in (named request; later requests read its response)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{fanEmail}}", "password": "{{examplePassword}}" }
+
+###
+@accessToken = {{login.response.body.accessToken}}
+@refreshToken = {{login.response.body.refreshToken}}
+
+### 3. Current user
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{accessToken}}
+
+### 4. Create a movie
+# @name createMovie
+POST {{baseUrl}}/movies
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "title": "Heat",
+  "releaseYear": 1995,
+  "genres": ["crime", "thriller"],
+  "director": "Michael Mann",
+  "actors": ["Al Pacino", "Robert De Niro"],
+  "description": "A detective hunts a crew of professional thieves."
+}
+
+###
+@movieId = {{createMovie.response.body.id}}
+
+### 5. Post a review (201)
+# @name createReview
+POST {{baseUrl}}/movies/{{movieId}}/reviews
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{ "rating": 4, "text": "Tight plot" }
+
+###
+@reviewId = {{createReview.response.body.id}}
+
+### 6. Open the movie: reviewCount is 1 and averageRating is 4
+GET {{baseUrl}}/movies/{{movieId}}
+
+### 7. Second review by the same user (409 CONFLICT)
+POST {{baseUrl}}/movies/{{movieId}}/reviews
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{ "rating": 5, "text": "Trying again" }
+
+### 8. Register and log in a second user
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "email": "{{otherEmail}}", "name": "Fan Two", "password": "{{examplePassword}}" }
+
+###
+# @name loginOther
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{otherEmail}}", "password": "{{examplePassword}}" }
+
+###
+@otherToken = {{loginOther.response.body.accessToken}}
+
+### 9. Edit the first user's review as the second user (403 FORBIDDEN)
+PATCH {{baseUrl}}/reviews/{{reviewId}}
+Content-Type: application/json
+Authorization: Bearer {{otherToken}}
+
+{ "rating": 1 }
+
+### 10. Edit your own review as the first user (200)
+PATCH {{baseUrl}}/reviews/{{reviewId}}
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{ "rating": 5 }
+
+### 11. Browse: search movies and list reviews
+GET {{baseUrl}}/movies?q=heat&genre=crime&sort=title&order=asc&page=1&limit=10
+
+###
+GET {{baseUrl}}/movies/{{movieId}}/reviews
+
+### 12. Refresh the token pair (the old refresh token then stops working)
+# @name refresh
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refreshToken}}" }
+
+### 13. Log in as the admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+###
+@adminToken = {{loginAdmin.response.body.accessToken}}
+
+### 14. Delete the movie as admin (204); its reviews go too
+DELETE {{baseUrl}}/movies/{{movieId}}
+Authorization: Bearer {{adminToken}}
+
+### 15. The movie is gone (404)
+GET {{baseUrl}}/movies/{{movieId}}
+
+### 16. Log out (revoke the refresh token from step 12)
+POST {{baseUrl}}/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "{{refresh.response.body.refreshToken}}" }

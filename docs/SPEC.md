@@ -361,7 +361,7 @@ Swagger blocks are written with each route in M2–M5; M6 only audits them.
 **Not doing:** frontend; AI features (summaries, search, RAG, evaluation); deployment; CORS and Helmet
 (no browser client yet); email verification, password reset, account deletion, user listing; sorting
 movies by rating; stored rating counters; MongoDB transactions; health endpoint; generic base controller;
-demo seed data. The demo video itself is yours to record; the README gets a checklist for it.
+demo seed data. The demo video is recorded by the team; the README gets a checklist for it.
 
 **Risks**
 - `mongodb-memory-server` downloads a MongoDB binary on the first test run (needs network, about a minute).
