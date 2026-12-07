@@ -2,7 +2,13 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 
 // Later milestones append [method, path] entries as they add routes.
-const EXPECTED_PATHS: Array<[string, string]> = [];
+const EXPECTED_PATHS: Array<[string, string]> = [
+  ['post', '/auth/register'],
+  ['post', '/auth/login'],
+  ['post', '/auth/refresh'],
+  ['post', '/auth/logout'],
+  ['get', '/users/me'],
+];
 
 const app = createApp();
 
