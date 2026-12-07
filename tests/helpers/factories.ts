@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import { env } from '../../src/config/env';
 import { Movie, type MovieDocument } from '../../src/models/movie.model';
+import { Review, type ReviewDocument } from '../../src/models/review.model';
 import { User, type UserDocument } from '../../src/models/user.model';
 import { signAccessToken } from '../../src/services/token.service';
 
@@ -51,6 +52,26 @@ export async function createMovie(overrides: MovieOverrides = {}): Promise<Movie
     actors: overrides.actors ?? [],
     description: overrides.description ?? '',
     createdBy: typeof owner === 'string' ? owner : owner.id,
+  });
+}
+
+export interface ReviewOverrides {
+  rating?: number;
+  text?: string;
+  // Movie / user id or document; a fresh one is created when omitted.
+  movie?: { id: string } | string;
+  author?: { id: string } | string;
+}
+
+// Writes a valid review straight to the database.
+export async function createReview(overrides: ReviewOverrides = {}): Promise<ReviewDocument> {
+  const movie = overrides.movie ?? (await createMovie());
+  const author = overrides.author ?? (await createUser()).user;
+  return Review.create({
+    movie: typeof movie === 'string' ? movie : movie.id,
+    author: typeof author === 'string' ? author : author.id,
+    rating: overrides.rating ?? 3,
+    text: overrides.text ?? 'A fine film',
   });
 }
 
