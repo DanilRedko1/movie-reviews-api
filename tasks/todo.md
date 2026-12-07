@@ -37,10 +37,10 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed befor
 - [x] Concurrent duplicate review test
 
 ## M5 — Roles
-- [ ] `requireRole` middleware
-- [ ] `seed:admin` script
-- [ ] `PATCH /users/:id/role`, self-change rejected
-- [ ] Admin override on movies and reviews
+- [x] `requireRole` middleware
+- [x] `seed:admin` script
+- [x] `PATCH /users/:id/role`, self-change rejected
+- [x] Admin override on movies and reviews
 
 ## M6 — Docs and release
 - [ ] Swagger audit: every route documented, `EXPECTED_PATHS` complete

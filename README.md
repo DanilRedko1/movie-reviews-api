@@ -50,6 +50,12 @@ npm run dev
 
 Tests use a disposable in-memory MongoDB. The first run downloads a MongoDB binary, which needs network and takes about a minute.
 
+## Admin
+
+Create the first admin by setting `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` (in `.env` or the shell; same rules as registration) and running `npm run seed:admin`. It creates the account, or promotes an existing user without changing their password; running it again changes nothing. The server does not read these variables.
+
+Further admins are made through `PATCH /users/:id/role` with `{ "role": "admin" }`, by an admin. Role changes apply at once to tokens already issued. An admin cannot change their own role.
+
 ## API docs
 
 Swagger UI: http://localhost:3000/api-docs. Raw OpenAPI document: http://localhost:3000/api-docs.json.
