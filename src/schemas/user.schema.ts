@@ -8,4 +8,7 @@ export const userDtoSchema = z.strictObject({
   createdAt: z.iso.datetime(),
 });
 
+export const updateRoleBody = z.strictObject({ role: z.enum(['user', 'admin']) });
+
+export type UpdateRoleBody = z.infer<typeof updateRoleBody>;
 export type UserDto = z.infer<typeof userDtoSchema>;
