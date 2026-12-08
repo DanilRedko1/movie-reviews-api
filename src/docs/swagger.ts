@@ -17,7 +17,7 @@ const errorSchema = z.object({
 // Add a schema here and `$ref: '#/components/schemas/<Name>'` works in any @openapi block.
 // Default (output) mode: the only transforms are trim/lowercase, and input mode would drop
 // the email format that the pipe carries.
-const documentedSchemas: Record<string, z.ZodType> = {
+export const documentedSchemas: Record<string, z.ZodType> = {
   Error: errorSchema,
   User: userDtoSchema,
   UpdateRoleRequest: updateRoleBody,

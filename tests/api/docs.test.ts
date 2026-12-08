@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
+import { documentedSchemas } from '../../src/docs/swagger';
 
 type Auth = 'public' | 'refresh token in body' | 'user' | 'admin' | 'owner or admin';
 
@@ -114,6 +115,28 @@ describe('API docs', () => {
         }).toEqual({ status, ref: '#/components/schemas/Error' });
       }
     });
+  });
+
+  it('gives every request body an example that its own schema accepts', () => {
+    let checked = 0;
+    for (const [path, item] of Object.entries<Doc>(doc.paths)) {
+      for (const method of HTTP_METHODS) {
+        const content = item[method]?.requestBody?.content?.['application/json'];
+        if (!content) continue;
+        const name = /^#\/components\/schemas\/(\w+)$/.exec(content.schema.$ref)?.[1] ?? '';
+        const schema = documentedSchemas[name];
+        expect({ op: `${method} ${path}`, hasExample: content.example !== undefined }).toEqual({
+          op: `${method} ${path}`,
+          hasExample: true,
+        });
+        expect({ op: `${method} ${path}`, valid: schema.safeParse(content.example).success }).toEqual({
+          op: `${method} ${path}`,
+          valid: true,
+        });
+        checked++;
+      }
+    }
+    expect(checked).toBe(9);
   });
 
   it('resolves every $ref to an entry under components', () => {
