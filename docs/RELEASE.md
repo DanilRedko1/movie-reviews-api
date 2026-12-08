@@ -18,6 +18,7 @@ Final local run on 2026-12-08.
 | `npm run typecheck` | passes |
 | `npm run build` | passes |
 | Real-server smoke | passed on 2026-12-08: MongoDB 8 in Docker, `npm run seed:admin` (run three times: created once, then unchanged), `npm start` from `dist`; Swagger UI in a browser (16 operations render, register, login, Authorize, a protected call) and a scripted HTTP flow of 53 checks (409s, 403s, rating 4 then 4.5, refresh reuse revocation, admin delete with cascade, 429 on the 11th auth call) |
+| CI on GitHub (Ubuntu, Node 24) | passes on the first push: lint, typecheck, build, tests with coverage |
 | `npm run test:coverage` | 26 suites, 411 tests, all passing |
 | Unit (`tests/unit`) | 13 suites, 139 tests |
 | Integration (`tests/integration`) | 5 suites, 60 tests |
@@ -40,7 +41,7 @@ Final local run on 2026-12-08.
 | R09–R16 Model and evaluation | Not applicable: Assignment 1 has no model feature | `docs/SPEC.md` sections 12 and 15 |
 | R17–R22 Retrieval and grounding | Not applicable: no retrieval feature | `docs/SPEC.md` sections 12 and 15 |
 | R23 Stage instrumentation | Not applicable: no provider or retrieval stages (500s are logged server-side only, with no secrets) | `docs/SPEC.md` section 12 |
-| R24 Bounded release | Versioned release with an owner, results, known limits and a rollback rule; CI gates `main` | this file; `.github/workflows/ci.yml`; `package.json` version `1.0.0` |
+| R24 Bounded release | Versioned release with an owner, results, known limits and a rollback rule; CI gates `main` | this file; `.github/workflows/ci.yml`; `package.json` version `1.0.0`; tag `v1.0.0` |
 
 ## Known limitations
 
@@ -53,7 +54,6 @@ Final local run on 2026-12-08.
 - The first test run downloads a MongoDB binary and needs network (about a minute). (SPEC section 15)
 - Behind a reverse proxy, Express `trust proxy` must be configured; the app does not set it, so the auth rate limiter would see one client.
 - `npm audit --omit=dev` reports 3 moderate advisories in `glob` and `minimatch`, pulled in by `swagger-jsdoc`. The glob pattern in `src/docs/swagger.ts` is a constant built from the file path, never request input. The only offered fix (`npm audit fix --force`) installs the older `swagger-jsdoc@6.2.8`, so it was not applied.
-- The release tag `v1.0.0` is created by the maintainers after the first push and green CI.
 
 ## Rollback
 
@@ -63,6 +63,6 @@ Final local run on 2026-12-08.
 ## Release checklist
 
 - [x] Local verification done (lint, typecheck, build, tests with coverage, `tests/api/docs.test.ts` alone, real-server smoke)
-- [ ] CI green on GitHub (can only be confirmed after the first push)
+- [x] CI green on GitHub (first push, 2026-12-08)
 - [ ] Demo video recorded (steps in the README)
-- [ ] Tag `v1.0.0` created
+- [x] Tag `v1.0.0` created (on the release commit, after CI passed on it)

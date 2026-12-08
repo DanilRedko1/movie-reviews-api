@@ -49,7 +49,8 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed befor
 - [x] `requests.http`, `docs/RELEASE.md`
 - [x] Final whole-repo review: 1 important finding (own-role check bypassed with an upper-case id) and 8 minor ones, fixed test-first
 - [x] Real-server smoke: Docker MongoDB, `seed:admin`, built server, Swagger UI flow and scripted HTTP flow
-- [ ] Tag `v1.0.0` (maintainers, after the first push and green CI)
+- [x] First push to GitHub, CI green
+- [x] Tag `v1.0.0` (after the first push and green CI)
 
 ## Review
 
@@ -65,4 +66,4 @@ What was built:
 
 Final numbers: 26 suites, 411 tests (unit 139, integration 60, API 212), all passing. Coverage 97.95% lines, 94.36% branches (gate 85 / 80).
 
-Remains for people: first push and CI check on GitHub, record the demo video (checklist in the README), create the `v1.0.0` tag, prepare the submission file.
+Remains for people: record the demo video (checklist in the README) and prepare the submission file.
