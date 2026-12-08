@@ -78,6 +78,12 @@ describe('errorHandler', () => {
     expect(body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('maps a DocumentNotFoundError (update racing a delete) to 404 NOT_FOUND', () => {
+    const { status, body } = run(new mongoose.Error.DocumentNotFoundError({ _id: 'x' }));
+    expect(status).toBe(404);
+    expect(body).toEqual({ error: { code: 'NOT_FOUND', message: 'Resource not found' } });
+  });
+
   it('maps anything else to a generic 500 and never leaks the message', () => {
     const { status, body } = run(new Error('secret db password'));
     expect(status).toBe(500);

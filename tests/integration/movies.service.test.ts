@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { AppError } from '../../src/errors/AppError';
 import { Movie } from '../../src/models/movie.model';
 import { User } from '../../src/models/user.model';
@@ -80,6 +81,16 @@ describe('getMovie', () => {
 
   it('throws NOT_FOUND for a well-formed unknown id', async () => {
     await expect(getMovie('64b0c0ffee0000000000aaaa')).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' });
+  });
+});
+
+describe('save() on a document deleted in between', () => {
+  it('throws DocumentNotFoundError, which the error handler maps to 404', async () => {
+    const movie = await createMovie();
+    const loaded = (await Movie.findById(movie.id))!;
+    await Movie.deleteOne({ _id: movie.id });
+    loaded.title = 'Renamed';
+    await expect(loaded.save()).rejects.toBeInstanceOf(mongoose.Error.DocumentNotFoundError);
   });
 });
 
