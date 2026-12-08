@@ -47,6 +47,8 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed befor
 - [x] Coverage thresholds on
 - [x] README: setup, run, test, Swagger, demo-video checklist
 - [x] `requests.http`, `docs/RELEASE.md`
+- [x] Final whole-repo review: 1 important finding (own-role check bypassed with an upper-case id) and 8 minor ones, fixed test-first
+- [x] Real-server smoke: Docker MongoDB, `seed:admin`, built server, Swagger UI flow and scripted HTTP flow
 - [ ] Tag `v1.0.0` (maintainers, after the first push and green CI)
 
 ## Review
@@ -59,7 +61,8 @@ What was built:
 - M4: reviews with unique (movie, author) index, computed `reviewCount` and `averageRating`, cascade delete.
 - M5: `requireRole`, `seed:admin`, `PATCH /users/:id/role`, admin override.
 - M6: Swagger audit test against the SPEC table (no documentation defects found), coverage gate, README, `requests.http`, `docs/RELEASE.md`.
+- Final review: ids are lower-cased at validation (closes the own-role bypass), an update racing a delete answers 404, the average rating rounds half up from the integer sum, Swagger has request examples and a fixed group order.
 
-Final numbers: 25 suites, 396 tests (unit 132, integration 58, API 206), all passing. Coverage 97.94% lines, 94.28% branches (gate 85 / 80).
+Final numbers: 26 suites, 411 tests (unit 139, integration 60, API 212), all passing. Coverage 97.95% lines, 94.36% branches (gate 85 / 80).
 
 Remains for people: first push and CI check on GitHub, record the demo video (checklist in the README), create the `v1.0.0` tag, prepare the submission file.

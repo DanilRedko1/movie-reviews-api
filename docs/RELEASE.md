@@ -17,6 +17,7 @@ Final local run on 2026-12-08.
 | `npm run lint` | passes, no warnings |
 | `npm run typecheck` | passes |
 | `npm run build` | passes |
+| Real-server smoke | passed on 2026-12-08: MongoDB 8 in Docker, `npm run seed:admin` (run three times: created once, then unchanged), `npm start` from `dist`; Swagger UI in a browser (16 operations render, register, login, Authorize, a protected call) and a scripted HTTP flow of 53 checks (409s, 403s, rating 4 then 4.5, refresh reuse revocation, admin delete with cascade, 429 on the 11th auth call) |
 | `npm run test:coverage` | 26 suites, 411 tests, all passing |
 | Unit (`tests/unit`) | 13 suites, 139 tests |
 | Integration (`tests/integration`) | 5 suites, 60 tests |
@@ -61,7 +62,7 @@ Final local run on 2026-12-08.
 
 ## Release checklist
 
-- [x] Local verification done (lint, typecheck, build, tests with coverage, `tests/api/docs.test.ts` alone)
+- [x] Local verification done (lint, typecheck, build, tests with coverage, `tests/api/docs.test.ts` alone, real-server smoke)
 - [ ] CI green on GitHub (can only be confirmed after the first push)
 - [ ] Demo video recorded (steps in the README)
 - [ ] Tag `v1.0.0` created
