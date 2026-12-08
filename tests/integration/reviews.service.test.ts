@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import { Movie } from '../../src/models/movie.model';
 import { Review } from '../../src/models/review.model';
 import { User } from '../../src/models/user.model';
@@ -35,6 +36,15 @@ describe('getRatingStats', () => {
     const movie = await createMovie();
     await rate(movie.id, [1, 2]);
     expect((await getRatingStats([movie.id])).get(movie.id)).toEqual({ reviewCount: 2, averageRating: 1.5 });
+  });
+
+  it('rounds half up at .xx5: 40 reviews with sum 41 give 1.03', async () => {
+    const movie = await createMovie();
+    const ratings = [...Array<number>(39).fill(1), 2];
+    await Review.insertMany(
+      ratings.map((rating) => ({ movie: movie.id, author: new Types.ObjectId(), rating, text: 'x' })),
+    );
+    expect((await getRatingStats([movie.id])).get(movie.id)).toEqual({ reviewCount: 40, averageRating: 1.03 });
   });
 
   it('leaves a movie without reviews out of the map', async () => {
