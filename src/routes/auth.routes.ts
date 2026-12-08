@@ -15,6 +15,7 @@ import { loginBody, refreshBody, registerBody } from '../schemas/auth.schema';
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/RegisterRequest' }
+ *           example: { email: fan1@example.com, name: Fan One, password: Password123 }
  *     responses:
  *       '201':
  *         description: User created
@@ -45,6 +46,7 @@ import { loginBody, refreshBody, registerBody } from '../schemas/auth.schema';
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/LoginRequest' }
+ *           example: { email: fan1@example.com, password: Password123 }
  *     responses:
  *       '200':
  *         description: Access token, refresh token and the user
@@ -78,6 +80,7 @@ import { loginBody, refreshBody, registerBody } from '../schemas/auth.schema';
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/RefreshRequest' }
+ *           example: { refreshToken: paste the refreshToken from the login response }
  *     responses:
  *       '200':
  *         description: New access and refresh tokens
@@ -109,6 +112,7 @@ import { loginBody, refreshBody, registerBody } from '../schemas/auth.schema';
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/RefreshRequest' }
+ *           example: { refreshToken: paste the refreshToken from the login response }
  *     responses:
  *       '204':
  *         description: Refresh token revoked

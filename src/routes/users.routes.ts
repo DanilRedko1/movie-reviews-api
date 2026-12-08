@@ -42,6 +42,7 @@ import { updateRoleBody } from '../schemas/user.schema';
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/UpdateRoleRequest' }
+ *           example: { role: admin }
  *     responses:
  *       '200':
  *         description: The updated user (setting the current role is a no-op)

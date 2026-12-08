@@ -47,6 +47,13 @@ import { createMovieBody, listMoviesQuery, updateMovieBody } from '../schemas/mo
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/CreateMovieRequest' }
+ *           example:
+ *             title: Heat
+ *             releaseYear: 1995
+ *             genres: [crime, thriller]
+ *             director: Michael Mann
+ *             actors: [Al Pacino, Robert De Niro]
+ *             description: A detective hunts a crew of professional thieves.
  *     responses:
  *       '201':
  *         description: Movie created
@@ -103,6 +110,7 @@ import { createMovieBody, listMoviesQuery, updateMovieBody } from '../schemas/mo
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/UpdateMovieRequest' }
+ *           example: { description: Updated description. }
  *     responses:
  *       '200':
  *         description: The updated movie

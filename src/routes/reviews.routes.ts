@@ -45,6 +45,7 @@ import { createReviewBody, listReviewsQuery, movieIdParams, updateReviewBody } f
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/CreateReviewRequest' }
+ *           example: { rating: 4, text: Tight plot }
  *     responses:
  *       '201':
  *         description: Review created
@@ -106,6 +107,7 @@ import { createReviewBody, listReviewsQuery, movieIdParams, updateReviewBody } f
  *       content:
  *         application/json:
  *           schema: { $ref: '#/components/schemas/UpdateReviewRequest' }
+ *           example: { rating: 5 }
  *     responses:
  *       '200':
  *         description: The updated review
