@@ -17,10 +17,10 @@ Final local run on 2026-12-08.
 | `npm run lint` | passes, no warnings |
 | `npm run typecheck` | passes |
 | `npm run build` | passes |
-| `npm run test:coverage` | 26 suites, 408 tests, all passing |
+| `npm run test:coverage` | 26 suites, 411 tests, all passing |
 | Unit (`tests/unit`) | 13 suites, 139 tests |
-| Integration (`tests/integration`) | 5 suites, 59 tests |
-| API (`tests/api`) | 8 suites, 210 tests |
+| Integration (`tests/integration`) | 5 suites, 60 tests |
+| API (`tests/api`) | 8 suites, 212 tests |
 | Coverage (all files) | lines 97.95%, branches 94.36%, statements 97.81%, functions 97.05% |
 | Coverage gate | 85% lines and 80% branches in `jest.config.js`; met |
 
