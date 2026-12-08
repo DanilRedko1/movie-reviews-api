@@ -79,7 +79,7 @@ describe('errorHandler', () => {
   });
 
   it('maps a DocumentNotFoundError (update racing a delete) to 404 NOT_FOUND', () => {
-    const { status, body } = run(new mongoose.Error.DocumentNotFoundError({ _id: 'x' }));
+    const { status, body } = run(new mongoose.Error.DocumentNotFoundError('x'));
     expect(status).toBe(404);
     expect(body).toEqual({ error: { code: 'NOT_FOUND', message: 'Resource not found' } });
   });
