@@ -117,6 +117,10 @@ describe('API docs', () => {
     });
   });
 
+  it('lists the tag groups in the order Auth, Users, Movies, Reviews', () => {
+    expect(doc.tags.map((t: { name: string }) => t.name)).toEqual(['Auth', 'Users', 'Movies', 'Reviews']);
+  });
+
   it('gives every request body an example that its own schema accepts', () => {
     let checked = 0;
     for (const [path, item] of Object.entries<Doc>(doc.paths)) {

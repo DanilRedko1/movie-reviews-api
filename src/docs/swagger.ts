@@ -50,6 +50,8 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     definition: {
       openapi: '3.1.0',
       info: { title: 'Movie Reviews API', version: '1.0.0' },
+      // Declares the group order in Swagger UI.
+      tags: [{ name: 'Auth' }, { name: 'Users' }, { name: 'Movies' }, { name: 'Reviews' }],
       components: {
         securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
         schemas,
