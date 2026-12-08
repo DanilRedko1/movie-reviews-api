@@ -51,7 +51,7 @@ Read from `.env` (git-ignored). The server stops at startup with a readable list
 | `ACCESS_TOKEN_TTL` | `15m` | Access token lifetime (number plus `ms`, `s`, `m`, `h` or `d`) |
 | `REFRESH_TOKEN_TTL` | `7d` | Refresh token lifetime, same format |
 | `BCRYPT_ROUNDS` | `10` | Password hashing cost, 4 to 15; at least 10 unless `NODE_ENV=test` |
-| `AUTH_RATE_LIMIT_MAX` | `10` | Attempts per IP per 15 minutes on register, login and refresh |
+| `AUTH_RATE_LIMIT_MAX` | `10` | Requests per IP per 15 minutes, counted together across register, login and refresh; successful calls count too |
 | `ADMIN_EMAIL` | none | Used only by `npm run seed:admin` |
 | `ADMIN_PASSWORD` | none | Used only by `npm run seed:admin` |
 | `ADMIN_NAME` | none | Used only by `npm run seed:admin` |
@@ -182,16 +182,18 @@ Terminal:
 1. `npm run test:coverage`. Show the unit, integration and API suites passing and the coverage summary at the end.
 2. Make sure `.env` is set and run `docker compose up -d`, then `npm run seed:admin`, then `npm run dev`.
 
+The auth limit is 10 calls per 15 minutes per IP and the demo uses 5. Restarting the server resets the counter (or raise `AUTH_RATE_LIMIT_MAX` in `.env` for rehearsals).
+
 In Swagger UI at http://localhost:3000/api-docs:
 
 1. `POST /auth/register` as the first user (for example `fan1@example.com`, password `Password123`); see 201.
 2. `POST /auth/login` with the same credentials; copy the `accessToken`.
 3. Click Authorize, paste the token, confirm.
 4. `POST /movies` with a title, year, genres and director; see 201 and copy the movie `id`.
-5. `POST /movies/{movieId}/reviews` with `{ "rating": 4, "text": "Tight plot" }`; see 201.
+5. `POST /movies/{movieId}/reviews` with `{ "rating": 4, "text": "Tight plot" }`; see 201 and copy the review `id`.
 6. `GET /movies/{id}`; see `reviewCount: 1` and `averageRating: 4`.
 7. Post the same review again; see 409.
-8. Register a second user, log in, click Authorize and paste the new token. `PATCH /reviews/{id}` on the first user's review; see 403.
+8. Register a second user, log in, click Authorize and paste the new token. `PATCH /reviews/{id}` on the first user's review, using the id from step 5; see 403.
 9. Log in as the admin from `seed:admin`, authorize with that token, `DELETE /movies/{id}`; see 204. `GET /movies/{id}` now gives 404.
 
 The same flow as ready-to-send requests is in [requests.http](requests.http) (VS Code REST Client).

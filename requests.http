@@ -25,8 +25,8 @@ Content-Type: application/json
 { "email": "{{fanEmail}}", "password": "{{examplePassword}}" }
 
 ###
-@accessToken = {{login.response.body.accessToken}}
-@refreshToken = {{login.response.body.refreshToken}}
+@accessToken = {{login.response.body.$.accessToken}}
+@refreshToken = {{login.response.body.$.refreshToken}}
 
 ### 3. Current user
 GET {{baseUrl}}/users/me
@@ -48,7 +48,7 @@ Authorization: Bearer {{accessToken}}
 }
 
 ###
-@movieId = {{createMovie.response.body.id}}
+@movieId = {{createMovie.response.body.$.id}}
 
 ### 5. Post a review (201)
 # @name createReview
@@ -59,7 +59,7 @@ Authorization: Bearer {{accessToken}}
 { "rating": 4, "text": "Tight plot" }
 
 ###
-@reviewId = {{createReview.response.body.id}}
+@reviewId = {{createReview.response.body.$.id}}
 
 ### 6. Open the movie: reviewCount is 1 and averageRating is 4
 GET {{baseUrl}}/movies/{{movieId}}
@@ -85,7 +85,7 @@ Content-Type: application/json
 { "email": "{{otherEmail}}", "password": "{{examplePassword}}" }
 
 ###
-@otherToken = {{loginOther.response.body.accessToken}}
+@otherToken = {{loginOther.response.body.$.accessToken}}
 
 ### 9. Edit the first user's review as the second user (403 FORBIDDEN)
 PATCH {{baseUrl}}/reviews/{{reviewId}}
@@ -122,7 +122,7 @@ Content-Type: application/json
 { "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
 
 ###
-@adminToken = {{loginAdmin.response.body.accessToken}}
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
 
 ### 14. Delete the movie as admin (204); its reviews go too
 DELETE {{baseUrl}}/movies/{{movieId}}
@@ -135,4 +135,4 @@ GET {{baseUrl}}/movies/{{movieId}}
 POST {{baseUrl}}/auth/logout
 Content-Type: application/json
 
-{ "refreshToken": "{{refresh.response.body.refreshToken}}" }
+{ "refreshToken": "{{refresh.response.body.$.refreshToken}}" }

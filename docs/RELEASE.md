@@ -17,11 +17,11 @@ Final local run on 2026-12-08.
 | `npm run lint` | passes, no warnings |
 | `npm run typecheck` | passes |
 | `npm run build` | passes |
-| `npm run test:coverage` | 25 suites, 396 tests, all passing |
-| Unit (`tests/unit`) | 12 suites, 132 tests |
-| Integration (`tests/integration`) | 5 suites, 58 tests |
-| API (`tests/api`) | 8 suites, 206 tests |
-| Coverage (all files) | lines 97.94%, branches 94.28%, statements 97.8%, functions 97.05% |
+| `npm run test:coverage` | 26 suites, 408 tests, all passing |
+| Unit (`tests/unit`) | 13 suites, 139 tests |
+| Integration (`tests/integration`) | 5 suites, 59 tests |
+| API (`tests/api`) | 8 suites, 210 tests |
+| Coverage (all files) | lines 97.95%, branches 94.36%, statements 97.81%, functions 97.05% |
 | Coverage gate | 85% lines and 80% branches in `jest.config.js`; met |
 
 ## Rulebook evidence
@@ -46,6 +46,7 @@ Final local run on 2026-12-08.
 - Logout revokes the refresh token only. An access token already issued stays valid until it expires (15 minutes by default). (SPEC section 6)
 - MongoDB transactions are not used (they need a replica set). A review created in the same instant its movie is deleted could be left orphaned; it is unreachable through the movie routes. (SPEC section 9)
 - Reuse of a refresh token revokes all of that user's refresh tokens, including when two requests race with the same token; the loser is signed out everywhere. This is the documented policy. (SPEC section 6)
+- A user keeps at most 5 refresh tokens. A sixth sign-in drops the oldest one; when that device next refreshes, its token counts as reuse and all of the user's sessions are revoked. Sending the same logout request twice has the same effect. This follows the reuse policy. (SPEC section 6)
 - Not built: frontend, AI features, deployment, CORS and Helmet, email verification, password reset, account deletion, user listing, sorting movies by rating, stored rating counters, a health endpoint, demo seed data. (SPEC section 15)
 - The `Authorization` scheme is `Bearer`, not the `JWT ` prefix some course slides show; switching is a one-line change. (SPEC section 15)
 - The first test run downloads a MongoDB binary and needs network (about a minute). (SPEC section 15)

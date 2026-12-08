@@ -37,8 +37,8 @@ Rulebook* (R01–R24) and the course guide, so every choice has a rule and a pie
 - **User:** movie fans (anonymous readers, registered contributors) and administrators.
 - **Problem:** keep a shared catalogue of movies and let people rate and review them.
 - **Input:** JSON over HTTP. **Output:** JSON DTOs; errors in one fixed shape.
-- **Permitted data:** all movies and reviews are public to read. A user's email, password hash and refresh
-  token digests never leave the server.
+- **Permitted data:** all movies and reviews are public to read. A user's email is returned only to that
+  user and to an admin changing their role; password hashes and refresh token digests never leave the server.
 - **Computation:** deterministic code only (no model, no retrieval).
 - **Success example:** signed-in user posts `{ "rating": 4, "text": "Tight plot" }` to
   `/movies/{id}/reviews` → `201` with the review; `GET /movies/{id}` now shows `reviewCount: 1`,
