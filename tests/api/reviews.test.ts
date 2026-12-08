@@ -118,6 +118,14 @@ describe('POST /movies/:movieId/reviews', () => {
     expect((await post(movie.id, user)).status).toBe(201);
   });
 
+  it('lets an admin review a movie', async () => {
+    const { user: admin } = await createUser({ role: 'admin' });
+    const movie = await createMovie();
+    const res = await post(movie.id, admin);
+    expect(res.status).toBe(201);
+    expect(res.body.author.id).toBe(admin.id);
+  });
+
   it('always takes the author from the token', async () => {
     const [{ user: a }, { user: b }] = [await createUser(), await createUser()];
     const movie = await createMovie();

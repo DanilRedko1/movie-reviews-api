@@ -45,6 +45,13 @@ describe('POST /movies', () => {
     expect(await Movie.countDocuments()).toBe(1);
   });
 
+  it('lets an admin create a movie', async () => {
+    const { user: admin } = await createUser({ role: 'admin' });
+    const res = await request(app).post('/movies').set('Authorization', authHeaderFor(admin)).send(valid);
+    expect(res.status).toBe(201);
+    expect(res.body.createdBy).toBe(admin.id);
+  });
+
   it('applies defaults for actors and description', async () => {
     const { user } = await createUser();
     const { title, releaseYear, genres, director } = valid;
