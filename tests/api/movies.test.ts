@@ -121,6 +121,13 @@ describe('GET /movies/:id', () => {
     expect(movieDtoSchema.parse(res.body)).toMatchObject({ id: movie.id, title: 'Heat', reviewCount: 0, averageRating: null });
   });
 
+  it('accepts an upper-case id and answers with the lower-case id', async () => {
+    const movie = await createMovie({ title: 'Heat' });
+    const res = await request(app).get(`/movies/${movie.id.toUpperCase()}`);
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(movie.id);
+  });
+
   it('answers 404 for an unknown id', async () => {
     expectError(await request(app).get(`/movies/${UNKNOWN_ID}`), 404, 'NOT_FOUND');
   });

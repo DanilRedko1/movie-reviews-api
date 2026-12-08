@@ -65,6 +65,13 @@ describe('PATCH /users/:id/role', () => {
     expect(await roleOf(caller.id)).toBe('user');
   });
 
+  it('forbids an admin from changing their own role by sending their id in upper case', async () => {
+    const { user: admin } = await createUser({ role: 'admin' });
+    const res = await patchRole(admin.id.toUpperCase(), { role: 'user' }, authHeaderFor(admin));
+    expectError(res, 403, 'FORBIDDEN');
+    expect(await roleOf(admin.id)).toBe('admin');
+  });
+
   it('forbids an admin from changing their own role', async () => {
     const { user: admin } = await createUser({ role: 'admin' });
     const res = await patchRole(admin.id, { role: 'user' }, authHeaderFor(admin));
