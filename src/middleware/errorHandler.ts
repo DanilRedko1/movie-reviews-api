@@ -38,6 +38,10 @@ function mapError(err: unknown): Mapped {
   if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
     return { status: 409, code: 'CONFLICT', message: 'Resource already exists' };
   }
+  // save() on a document that was deleted after it was loaded.
+  if (err instanceof mongoose.Error.DocumentNotFoundError) {
+    return { status: 404, code: 'NOT_FOUND', message: 'Resource not found' };
+  }
   if (err instanceof mongoose.Error.CastError) {
     return { status: 400, code: 'VALIDATION_ERROR', message: `Invalid value for ${err.path}` };
   }
