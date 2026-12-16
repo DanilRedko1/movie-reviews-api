@@ -11,8 +11,8 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed and p
 
 ## M1: config and errors
 - [x] `parseEnv` with Zod, failing with a readable list of problems
-- [ ] `AppError` with status, code, message and details
-- [ ] Central error handler for Zod, body-parser, framework 4xx, MongoDB duplicate key, Mongoose and unknown errors
+- [x] `AppError` with status, code, message and details
+- [x] Central error handler for Zod, body-parser, framework 4xx, MongoDB duplicate key, Mongoose and unknown errors
 - [ ] `validate` middleware writing parsed input to `res.locals.input`
 
 ## M2: auth
