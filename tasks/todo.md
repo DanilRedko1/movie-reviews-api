@@ -10,7 +10,7 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed and p
 - [ ] API tests: unknown route 404, malformed JSON 400, oversized body 413
 
 ## M1: config and errors
-- [ ] `parseEnv` with Zod, failing with a readable list of problems
+- [x] `parseEnv` with Zod, failing with a readable list of problems
 - [ ] `AppError` with status, code, message and details
 - [ ] Central error handler for Zod, body-parser, framework 4xx, MongoDB duplicate key, Mongoose and unknown errors
 - [ ] `validate` middleware writing parsed input to `res.locals.input`
