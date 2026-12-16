@@ -3,8 +3,8 @@
 Each milestone ends green (lint, typecheck, build, tests) and is committed and pushed before the next one starts.
 
 ## M0: scaffold and walking skeleton
-- [ ] Tooling: package, TypeScript, ESLint, `.gitignore`, Docker Compose MongoDB
-- [ ] Test harness: one in-memory MongoDB per run, a database per worker, helpers
+- [x] Tooling: package, TypeScript, ESLint, `.gitignore`, Docker Compose MongoDB
+- [x] Test harness: one in-memory MongoDB per run, a database per worker, helpers
 - [ ] CI workflow (lint, typecheck, build, tests with coverage)
 - [ ] `createApp` with the JSON size limit, Swagger UI, 404 handler and error handler
 - [ ] API tests: unknown route 404, malformed JSON 400, oversized body 413
