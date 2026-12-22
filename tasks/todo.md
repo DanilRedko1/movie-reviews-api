@@ -6,8 +6,8 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed and p
 - [x] Tooling: package, TypeScript, ESLint, `.gitignore`, Docker Compose MongoDB
 - [x] Test harness: one in-memory MongoDB per run, a database per worker, helpers
 - [x] CI workflow (lint, typecheck, build, tests with coverage)
-- [ ] `createApp` with the JSON size limit, Swagger UI, 404 handler and error handler
-- [ ] API tests: unknown route 404, malformed JSON 400, oversized body 413
+- [x] `createApp` with the JSON size limit, Swagger UI, 404 handler and error handler
+- [x] API tests: unknown route 404, malformed JSON 400, oversized body 413
 
 ## M1: config and errors
 - [x] `parseEnv` with Zod, failing with a readable list of problems
