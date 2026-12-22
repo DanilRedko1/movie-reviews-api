@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import { env } from '../../src/config/env';
 import { User } from '../../src/models/user.model';
 import { loginUser, logoutUser, refreshSession, registerUser } from '../../src/services/auth.service';
 import {
@@ -81,8 +82,12 @@ describe('loginUser', () => {
 
   it('rejects an unknown email after one bcrypt comparison', async () => {
     const compare = jest.spyOn(bcrypt, 'compare');
+    const hash = jest.spyOn(bcrypt, 'hash');
     await expect(loginUser('nobody@example.com', 'password123')).rejects.toMatchObject(badCredentials);
     expect(compare).toHaveBeenCalledTimes(1);
+    expect(bcrypt.getRounds(compare.mock.calls[0][1])).toBe(env.BCRYPT_ROUNDS);
+    // Already built at startup, so this login costs the same as any other.
+    expect(hash).not.toHaveBeenCalled();
   });
 
   it('issues no session when the user is deleted during login', async () => {
