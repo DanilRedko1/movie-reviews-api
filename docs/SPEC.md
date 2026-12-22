@@ -219,7 +219,7 @@ The ownership rule lives in one pure function, `canModify(actor, ownerId)`, used
 ## 8. Runtime validation and limits (R03)
 
 - Environment variables are parsed once by Zod at startup. On bad config, the process exits with a readable list of problems.
-- Every body, params and query object has a **strict** Zod schema, so unknown fields are rejected. This is the allowlist of writable fields: a client can never set `role`, `createdBy`, `author` or `movie`.
+- Every body, params and query object that a route reads has a **strict** Zod schema, so unknown fields are rejected. This is the allowlist of writable fields: a client can never set `role`, `createdBy`, `author` or `movie`.
 - `express.json({ limit: '10kb' })`. Query strings are bounded by the schemas above.
 - Search input is regex-escaped, and only string query values are accepted, which blocks operator injection.
 
