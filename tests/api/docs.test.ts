@@ -18,3 +18,53 @@ describe('API docs', () => {
     expect(res.headers['content-type']).toMatch(/html/);
   });
 });
+
+type Auth = 'public' | 'refresh token in body' | 'user' | 'admin' | 'owner or admin';
+
+// SPEC section 5, as OpenAPI paths.
+const ENDPOINTS: { method: string; path: string; auth: Auth; statuses: number[] }[] = [
+  { method: 'post', path: '/auth/register', auth: 'public', statuses: [201, 400, 409] },
+  { method: 'post', path: '/auth/login', auth: 'public', statuses: [200, 400, 401] },
+];
+
+interface Operation {
+  summary?: string;
+  security?: unknown;
+  parameters?: { name: string; in: string }[];
+  responses: Record<string, { content?: Record<string, { schema?: { $ref?: string } }> }>;
+}
+
+describe.each(ENDPOINTS)('$method $path', ({ method, path, auth, statuses }) => {
+  let operation: Operation;
+  beforeAll(async () => {
+    const res = await request(app).get('/api-docs.json');
+    operation = res.body.paths?.[path]?.[method];
+    expect(operation).toBeDefined();
+  });
+
+  it('documents exactly the expected statuses', () => {
+    expect(Object.keys(operation.responses).map(Number).sort()).toEqual([...statuses].sort());
+  });
+
+  it('declares bearer security only for signed-in routes', () => {
+    const signedIn = ['user', 'admin', 'owner or admin'].includes(auth);
+    expect(operation.security).toEqual(signedIn ? [{ bearerAuth: [] }] : undefined);
+  });
+
+  it('has a summary', () => {
+    expect(operation.summary?.trim()).toBeTruthy();
+  });
+
+  it('declares every path parameter', () => {
+    const declared = (operation.parameters ?? []).filter((p) => p.in === 'path').map((p) => p.name);
+    expect(declared.sort()).toEqual([...path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort());
+  });
+
+  it('uses the Error schema for every failure', () => {
+    for (const status of statuses.filter((s) => s >= 400)) {
+      expect(operation.responses[status].content?.['application/json'].schema?.$ref).toBe(
+        '#/components/schemas/Error',
+      );
+    }
+  });
+});
