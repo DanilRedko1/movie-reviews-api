@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { env } from '../../src/config/env';
-import { type IUser, User } from '../../src/models/user.model';
+import { type IUser, User, type UserDocument } from '../../src/models/user.model';
+import { signAccessToken } from '../../src/services/token.service';
 
 export const DEFAULT_PASSWORD = 'correct horse battery';
 
@@ -15,3 +16,6 @@ export async function createUser(overrides: Partial<IUser> & { password?: string
   });
   return { user, password };
 }
+
+export const accessTokenFor = (user: UserDocument) => signAccessToken(user._id.toString());
+export const authHeaderFor = (user: UserDocument) => `Bearer ${accessTokenFor(user)}`;
