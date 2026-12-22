@@ -18,6 +18,13 @@ describe('registerBody', () => {
     expect(registerBody.safeParse({ ...valid, email: 'not-an-email' }).success).toBe(false);
   });
 
+  it('rejects an email over 254 characters', () => {
+    const email = (length: number) => `${'a'.repeat(length - '@example.com'.length)}@example.com`;
+    expect(registerBody.safeParse({ ...valid, email: email(254) }).success).toBe(true);
+    const result = registerBody.safeParse({ ...valid, email: email(255) });
+    expect(result.error?.issues.map((i) => i.code)).toEqual(['too_big']);
+  });
+
   it.each([
     ['', false],
     ['   ', false],

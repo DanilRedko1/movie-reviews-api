@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
+import { env } from '../../src/config/env';
 import { User } from '../../src/models/user.model';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
 
@@ -60,6 +61,11 @@ describe('auth rate limit', () => {
     expect((await register({})).status).toBe(400);
     expect((await register(input)).status).toBe(429);
     expect(await User.countDocuments()).toBe(0);
+  });
+
+  it('takes the limit from the environment, over a 15 minute window', async () => {
+    const res = await request(createApp()).post('/auth/login').send({});
+    expect(res.headers['ratelimit-policy']).toContain(`q=${env.AUTH_RATE_LIMIT_MAX}; w=900;`);
   });
 
   it('does not limit logout', async () => {

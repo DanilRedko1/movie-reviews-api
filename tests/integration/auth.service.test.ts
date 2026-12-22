@@ -33,6 +33,20 @@ describe('registerUser', () => {
     expect(user.role).toBe('user');
   });
 
+  it('hashes with the configured bcrypt cost', async () => {
+    jest.replaceProperty(env, 'BCRYPT_ROUNDS', 5);
+    await registerUser(input);
+    expect(bcrypt.getRounds((await stored(input.email)).passwordHash)).toBe(5);
+  });
+
+  it('leaves the hashes out of a plain query', async () => {
+    const { user, password } = await createUser();
+    await loginUser(user.email, password);
+    const found = (await User.findOne().orFail()).toObject();
+    expect(found).not.toHaveProperty('passwordHash');
+    expect(found).not.toHaveProperty('refreshTokenHashes');
+  });
+
   it('rejects a duplicate email', async () => {
     await registerUser(input);
     await expect(registerUser(input)).rejects.toMatchObject(emailTaken);

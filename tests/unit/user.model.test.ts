@@ -10,6 +10,14 @@ describe('User model', () => {
     });
   });
 
+  it('lower-cases and trims the email', () => {
+    expect(build({ email: '  Ann@Example.COM ' }).email).toBe('ann@example.com');
+  });
+
+  it('rejects an unknown role', async () => {
+    await expect(build({ role: 'root' }).validate()).rejects.toMatchObject({ errors: { role: { kind: 'enum' } } });
+  });
+
   it('rejects an empty name', async () => {
     await expect(build({ name: '' }).validate()).rejects.toMatchObject({ errors: { name: { kind: 'required' } } });
   });
