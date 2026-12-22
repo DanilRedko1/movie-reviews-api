@@ -1,12 +1,14 @@
 import express, { type Express } from 'express';
 import swaggerUi from 'swagger-ui-express';
+import { env } from './config/env';
 import { buildOpenApiDocument } from './docs/swagger';
 import { AppError } from './errors/AppError';
 import { errorHandler } from './middleware/errorHandler';
+import { createAuthRateLimiter } from './middleware/rateLimit';
 import { createAuthRouter } from './routes/auth.routes';
 import { usersRouter } from './routes/users.routes';
 
-export function createApp(): Express {
+export function createApp(options: { authRateLimitMax?: number } = {}): Express {
   const app = express();
   const doc = buildOpenApiDocument();
 
@@ -15,7 +17,7 @@ export function createApp(): Express {
     res.json(doc);
   });
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(doc));
-  app.use('/auth', createAuthRouter());
+  app.use('/auth', createAuthRouter(createAuthRateLimiter(options.authRateLimitMax ?? env.AUTH_RATE_LIMIT_MAX)));
   app.use('/users', usersRouter);
   app.use((req, _res, next) => {
     next(new AppError(404, 'NOT_FOUND', `Route ${req.method} ${req.path} not found`));
