@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import { env } from '../../src/config/env';
 import { User } from '../../src/models/user.model';
 import { loginUser, logoutUser, refreshSession, registerUser } from '../../src/services/auth.service';
 import {
@@ -30,6 +31,20 @@ describe('registerUser', () => {
     expect(user.passwordHash).not.toBe(input.password);
     expect(await bcrypt.compare(input.password, user.passwordHash)).toBe(true);
     expect(user.role).toBe('user');
+  });
+
+  it('hashes with the configured bcrypt cost', async () => {
+    jest.replaceProperty(env, 'BCRYPT_ROUNDS', 5);
+    await registerUser(input);
+    expect(bcrypt.getRounds((await stored(input.email)).passwordHash)).toBe(5);
+  });
+
+  it('leaves the hashes out of a plain query', async () => {
+    const { user, password } = await createUser();
+    await loginUser(user.email, password);
+    const found = (await User.findOne().orFail()).toObject();
+    expect(found).not.toHaveProperty('passwordHash');
+    expect(found).not.toHaveProperty('refreshTokenHashes');
   });
 
   it('rejects a duplicate email', async () => {
@@ -81,8 +96,12 @@ describe('loginUser', () => {
 
   it('rejects an unknown email after one bcrypt comparison', async () => {
     const compare = jest.spyOn(bcrypt, 'compare');
+    const hash = jest.spyOn(bcrypt, 'hash');
     await expect(loginUser('nobody@example.com', 'password123')).rejects.toMatchObject(badCredentials);
     expect(compare).toHaveBeenCalledTimes(1);
+    expect(bcrypt.getRounds(compare.mock.calls[0][1])).toBe(env.BCRYPT_ROUNDS);
+    // Already built at startup, so this login costs the same as any other.
+    expect(hash).not.toHaveBeenCalled();
   });
 
   it('issues no session when the user is deleted during login', async () => {

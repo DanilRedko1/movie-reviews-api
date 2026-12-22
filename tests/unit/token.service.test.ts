@@ -32,6 +32,14 @@ describe('token service', () => {
     expect(verifyAccessToken(signAccessToken(userId))).toEqual({ sub: userId });
   });
 
+  it.each([
+    ['access', signAccessToken, 15 * 60],
+    ['refresh', signRefreshToken, 7 * 24 * 60 * 60],
+  ])('gives the %s token its configured lifetime', (_type, sign, seconds) => {
+    const { exp, iat } = jwt.decode(sign(userId)) as jwt.JwtPayload;
+    expect(exp! - iat!).toBe(seconds);
+  });
+
   it('round-trips a refresh token', () => {
     expect(verifyRefreshToken(signRefreshToken(userId))).toEqual({ sub: userId });
   });

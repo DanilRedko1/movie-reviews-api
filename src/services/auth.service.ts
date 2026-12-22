@@ -8,8 +8,7 @@ import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from
 const MAX_SESSIONS = 5;
 
 // Compared against for unknown emails, so both failures take the same time.
-let dummyHash: Promise<string> | undefined;
-const getDummyHash = () => (dummyHash ??= bcrypt.hash('not-a-real-password', env.BCRYPT_ROUNDS));
+const dummyHash = bcrypt.hash('not-a-real-password', env.BCRYPT_ROUNDS);
 
 const badCredentials = () => new AppError(401, 'UNAUTHENTICATED', 'Invalid email or password');
 
@@ -30,7 +29,7 @@ export async function registerUser({ email, name, password }: RegisterBody): Pro
 
 export async function loginUser(email: string, password: string) {
   const user = await User.findOne({ email }).select('+passwordHash');
-  const matches = await bcrypt.compare(password, user?.passwordHash ?? (await getDummyHash()));
+  const matches = await bcrypt.compare(password, user?.passwordHash ?? (await dummyHash));
   if (!user || !matches) throw badCredentials();
 
   const userId = user._id.toString();

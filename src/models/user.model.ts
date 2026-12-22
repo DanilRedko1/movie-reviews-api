@@ -1,4 +1,5 @@
 import { type HydratedDocument, model, Schema } from 'mongoose';
+import { maxChars } from './validators';
 
 export interface IUser {
   email: string;
@@ -15,7 +16,7 @@ export type UserDocument = HydratedDocument<IUser>;
 const userSchema = new Schema<IUser>(
   {
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254, unique: true },
-    name: { type: String, required: true, minlength: 1, maxlength: 50 },
+    name: { type: String, required: true, validate: maxChars(50) },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     refreshTokenHashes: { type: [String], select: false },

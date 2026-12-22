@@ -16,11 +16,11 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed and p
 - [x] `validate` middleware writing parsed input to `res.locals.input`
 
 ## M2: auth
-- [ ] User model with a unique email index
-- [ ] Register, login, `authenticate` middleware
-- [ ] Refresh rotation, reuse detection, logout
-- [ ] Rate limit on register, login and refresh
-- [ ] `GET /users/me`; mass-assignment test
+- [x] User model with a unique email index
+- [x] Register, login, `authenticate` middleware
+- [x] Refresh rotation, reuse detection, logout
+- [x] Rate limit on register, login and refresh
+- [x] `GET /users/me`; mass-assignment test
 
 ## M3: movies
 - [ ] Movie model with a unique (title, year) index that ignores letter case

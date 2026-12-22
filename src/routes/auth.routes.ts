@@ -1,9 +1,9 @@
-import { Router } from 'express';
+import { type RequestHandler, Router } from 'express';
 import { login, logout, refresh, register } from '../controllers/auth.controller';
 import { validate } from '../middleware/validate';
 import { loginBody, refreshBody, registerBody } from '../schemas/auth.schema';
 
-export function createAuthRouter(): Router {
+export function createAuthRouter(rateLimiter: RequestHandler): Router {
   const router = Router();
 
   /**
@@ -34,8 +34,13 @@ export function createAuthRouter(): Router {
    *         content:
    *           application/json:
    *             schema: { $ref: '#/components/schemas/Error' }
+   *       429:
+   *         description: Too many attempts
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Error' }
    */
-  router.post('/register', validate({ body: registerBody }), register);
+  router.post('/register', rateLimiter, validate({ body: registerBody }), register);
 
   /**
    * @openapi
@@ -65,8 +70,13 @@ export function createAuthRouter(): Router {
    *         content:
    *           application/json:
    *             schema: { $ref: '#/components/schemas/Error' }
+   *       429:
+   *         description: Too many attempts
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Error' }
    */
-  router.post('/login', validate({ body: loginBody }), login);
+  router.post('/login', rateLimiter, validate({ body: loginBody }), login);
 
   /**
    * @openapi
@@ -96,8 +106,13 @@ export function createAuthRouter(): Router {
    *         content:
    *           application/json:
    *             schema: { $ref: '#/components/schemas/Error' }
+   *       429:
+   *         description: Too many attempts
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Error' }
    */
-  router.post('/refresh', validate({ body: refreshBody }), refresh);
+  router.post('/refresh', rateLimiter, validate({ body: refreshBody }), refresh);
 
   /**
    * @openapi
