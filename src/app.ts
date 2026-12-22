@@ -3,6 +3,7 @@ import swaggerUi from 'swagger-ui-express';
 import { buildOpenApiDocument } from './docs/swagger';
 import { AppError } from './errors/AppError';
 import { errorHandler } from './middleware/errorHandler';
+import { createAuthRouter } from './routes/auth.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -13,6 +14,7 @@ export function createApp(): Express {
     res.json(doc);
   });
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(doc));
+  app.use('/auth', createAuthRouter());
   app.use((req, _res, next) => {
     next(new AppError(404, 'NOT_FOUND', `Route ${req.method} ${req.path} not found`));
   });
