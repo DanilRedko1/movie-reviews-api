@@ -1,0 +1,90 @@
+import bcrypt from 'bcrypt';
+import { User } from '../../src/models/user.model';
+import { loginUser, registerUser } from '../../src/services/auth.service';
+import { hashToken, verifyAccessToken, verifyRefreshToken } from '../../src/services/token.service';
+import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
+import { createUser } from '../helpers/factories';
+
+const input = { email: 'ann@example.com', name: 'Ann', password: 'password123' };
+const badCredentials = { status: 401, code: 'UNAUTHENTICATED', message: 'Invalid email or password' };
+const emailTaken = { status: 409, code: 'CONFLICT', message: 'Email is already registered' };
+
+const stored = (email: string) =>
+  User.findOne({ email }).select('+passwordHash +refreshTokenHashes').orFail();
+
+beforeAll(connectTestDb);
+beforeEach(clearTestDb);
+afterEach(() => jest.restoreAllMocks());
+afterAll(disconnectTestDb);
+
+describe('registerUser', () => {
+  it('stores a bcrypt hash, never the password', async () => {
+    await registerUser(input);
+    const user = await stored(input.email);
+    expect(user.passwordHash).not.toBe(input.password);
+    expect(await bcrypt.compare(input.password, user.passwordHash)).toBe(true);
+    expect(user.role).toBe('user');
+  });
+
+  it('rejects a duplicate email', async () => {
+    await registerUser(input);
+    await expect(registerUser(input)).rejects.toMatchObject(emailTaken);
+    expect(await User.countDocuments()).toBe(1);
+  });
+
+  it('lets exactly one of two parallel registrations succeed', async () => {
+    const results = await Promise.allSettled([registerUser(input), registerUser(input)]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(results.find((r) => r.status === 'rejected')).toMatchObject({ reason: emailTaken });
+    expect(await User.countDocuments()).toBe(1);
+  });
+
+  it('passes a duplicate key on another field through', async () => {
+    const error = Object.assign(new Error('dup'), { code: 11000, keyPattern: { name: 1 } });
+    jest.spyOn(User, 'create').mockRejectedValueOnce(error);
+    await expect(registerUser(input)).rejects.toBe(error);
+  });
+});
+
+describe('loginUser', () => {
+  it('returns a token pair and stores only the refresh digest', async () => {
+    const { user, password } = await createUser();
+    const session = await loginUser(user.email, password);
+    const sub = user._id.toString();
+    expect(verifyAccessToken(session.accessToken)).toEqual({ sub });
+    expect(verifyRefreshToken(session.refreshToken)).toEqual({ sub });
+    expect(session.user._id.toString()).toBe(sub);
+    const hashes = (await stored(user.email)).refreshTokenHashes;
+    expect([...hashes]).toEqual([hashToken(session.refreshToken)]);
+  });
+
+  it('keeps at most 5 digests, dropping the oldest', async () => {
+    const { user, password } = await createUser();
+    const digests: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      digests.push(hashToken((await loginUser(user.email, password)).refreshToken));
+    }
+    expect([...(await stored(user.email)).refreshTokenHashes]).toEqual(digests.slice(1));
+  });
+
+  it('rejects a wrong password and stores nothing', async () => {
+    const { user } = await createUser();
+    await expect(loginUser(user.email, 'wrong password')).rejects.toMatchObject(badCredentials);
+    expect((await stored(user.email)).refreshTokenHashes).toHaveLength(0);
+  });
+
+  it('rejects an unknown email after one bcrypt comparison', async () => {
+    const compare = jest.spyOn(bcrypt, 'compare');
+    await expect(loginUser('nobody@example.com', 'password123')).rejects.toMatchObject(badCredentials);
+    expect(compare).toHaveBeenCalledTimes(1);
+  });
+
+  it('issues no session when the user is deleted during login', async () => {
+    const { user, password } = await createUser();
+    jest.spyOn(bcrypt, 'compare').mockImplementationOnce(async () => {
+      await User.deleteMany({});
+      return true;
+    });
+    await expect(loginUser(user.email, password)).rejects.toMatchObject(badCredentials);
+  });
+});
