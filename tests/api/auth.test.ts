@@ -22,6 +22,13 @@ describe('POST /auth/register', () => {
     expect(userDtoSchema.parse(res.body)).toMatchObject({ email: input.email, name: 'Ann', role: 'user' });
   });
 
+  it('accepts a name of 50 emoji and returns it unchanged', async () => {
+    const name = '😀'.repeat(50);
+    const res = await register({ ...input, name });
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe(name);
+  });
+
   it('returns 409 for a duplicate email', async () => {
     await register(input);
     const res = await register({ ...input, email: 'ANN@example.com' });
