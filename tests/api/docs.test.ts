@@ -25,6 +25,7 @@ type Auth = 'public' | 'refresh token in body' | 'user' | 'admin' | 'owner or ad
 const ENDPOINTS: { method: string; path: string; auth: Auth; statuses: number[] }[] = [
   { method: 'post', path: '/auth/register', auth: 'public', statuses: [201, 400, 409] },
   { method: 'post', path: '/auth/login', auth: 'public', statuses: [200, 400, 401] },
+  { method: 'get', path: '/users/me', auth: 'user', statuses: [200, 401] },
 ];
 
 interface Operation {
