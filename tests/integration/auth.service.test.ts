@@ -1,7 +1,13 @@
 import bcrypt from 'bcrypt';
 import { User } from '../../src/models/user.model';
-import { loginUser, registerUser } from '../../src/services/auth.service';
-import { hashToken, verifyAccessToken, verifyRefreshToken } from '../../src/services/token.service';
+import { loginUser, logoutUser, refreshSession, registerUser } from '../../src/services/auth.service';
+import {
+  hashToken,
+  signAccessToken,
+  signRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+} from '../../src/services/token.service';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
 import { createUser } from '../helpers/factories';
 
@@ -86,5 +92,72 @@ describe('loginUser', () => {
       return true;
     });
     await expect(loginUser(user.email, password)).rejects.toMatchObject(badCredentials);
+  });
+});
+
+const revoked = { status: 401, code: 'UNAUTHENTICATED', message: 'Refresh token is no longer valid' };
+
+async function signedIn(times = 1) {
+  const { user, password } = await createUser();
+  const tokens: string[] = [];
+  for (let i = 0; i < times; i++) tokens.push((await loginUser(user.email, password)).refreshToken);
+  const digests = async () => [...(await stored(user.email)).refreshTokenHashes];
+  return { id: user._id.toString(), tokens, digests };
+}
+
+describe('refreshSession', () => {
+  it('replaces the old digest in place', async () => {
+    const { tokens, digests } = await signedIn(3);
+    const pair = await refreshSession(tokens[1]);
+    expect(verifyAccessToken(pair.accessToken)).toEqual(verifyRefreshToken(pair.refreshToken));
+    expect(await digests()).toEqual([tokens[0], pair.refreshToken, tokens[2]].map(hashToken));
+  });
+
+  it('clears all digests of that user only when a token is reused', async () => {
+    const victim = await signedIn(2);
+    const other = await signedIn();
+    await refreshSession(victim.tokens[0]);
+    await expect(refreshSession(victim.tokens[0])).rejects.toMatchObject(revoked);
+    expect(await victim.digests()).toEqual([]);
+    await expect(refreshSession(other.tokens[0])).resolves.toHaveProperty('refreshToken');
+  });
+
+  it('lets exactly one of two concurrent refreshes succeed, then revokes', async () => {
+    const { tokens, digests } = await signedIn(2);
+    const results = await Promise.allSettled([refreshSession(tokens[0]), refreshSession(tokens[0])]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(results.find((r) => r.status === 'rejected')).toMatchObject({ reason: revoked });
+    // The loser can only miss after the winner's write, so its revocation is always the last one.
+    expect(await digests()).toEqual([]);
+  });
+});
+
+describe('logoutUser', () => {
+  it('removes only the presented digest', async () => {
+    const { tokens, digests } = await signedIn(2);
+    await logoutUser(tokens[0]);
+    expect(await digests()).toEqual([hashToken(tokens[1])]);
+  });
+
+  it('treats a repeated logout as reuse', async () => {
+    const { tokens, digests } = await signedIn(2);
+    await logoutUser(tokens[0]);
+    await expect(logoutUser(tokens[0])).rejects.toMatchObject(revoked);
+    expect(await digests()).toEqual([]);
+  });
+});
+
+describe.each([
+  ['refreshSession', refreshSession],
+  ['logoutUser', logoutUser],
+])('%s with a rejected token', (_name, run) => {
+  it.each([
+    ['a bad signature', () => 'not.a.token'],
+    ['an expired token', (id: string) => signRefreshToken(id, '-1s')],
+    ['an access token', (id: string) => signAccessToken(id)],
+  ])('gives 401 for %s and keeps the sessions', async (_label, make) => {
+    const { id, tokens, digests } = await signedIn();
+    await expect(run(make(id))).rejects.toMatchObject({ status: 401, message: 'Invalid token' });
+    expect(await digests()).toEqual(tokens.map(hashToken));
   });
 });

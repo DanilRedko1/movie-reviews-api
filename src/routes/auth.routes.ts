@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { login, register } from '../controllers/auth.controller';
+import { login, logout, refresh, register } from '../controllers/auth.controller';
 import { validate } from '../middleware/validate';
-import { loginBody, registerBody } from '../schemas/auth.schema';
+import { loginBody, refreshBody, registerBody } from '../schemas/auth.schema';
 
 export function createAuthRouter(): Router {
   const router = Router();
@@ -67,6 +67,65 @@ export function createAuthRouter(): Router {
    *             schema: { $ref: '#/components/schemas/Error' }
    */
   router.post('/login', validate({ body: loginBody }), login);
+
+  /**
+   * @openapi
+   * /auth/refresh:
+   *   post:
+   *     tags: [Auth]
+   *     summary: Exchange a refresh token for a new pair
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema: { $ref: '#/components/schemas/RefreshRequest' }
+   *           example: { refreshToken: paste the refreshToken from the login response }
+   *     responses:
+   *       200:
+   *         description: A new token pair; the old refresh token stops working
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/TokenPair' }
+   *       400:
+   *         description: Invalid input
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Error' }
+   *       401:
+   *         description: Invalid, expired or reused refresh token
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Error' }
+   */
+  router.post('/refresh', validate({ body: refreshBody }), refresh);
+
+  /**
+   * @openapi
+   * /auth/logout:
+   *   post:
+   *     tags: [Auth]
+   *     summary: Revoke a refresh token
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema: { $ref: '#/components/schemas/RefreshRequest' }
+   *           example: { refreshToken: paste the refreshToken from the login response }
+   *     responses:
+   *       204:
+   *         description: The refresh token is revoked
+   *       400:
+   *         description: Invalid input
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Error' }
+   *       401:
+   *         description: Invalid, expired or reused refresh token
+   *         content:
+   *           application/json:
+   *             schema: { $ref: '#/components/schemas/Error' }
+   */
+  router.post('/logout', validate({ body: refreshBody }), logout);
 
   return router;
 }

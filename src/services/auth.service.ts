@@ -3,7 +3,7 @@ import { env } from '../config/env';
 import { AppError } from '../errors/AppError';
 import { User, type UserDocument } from '../models/user.model';
 import type { RegisterBody } from '../schemas/auth.schema';
-import { hashToken, signAccessToken, signRefreshToken } from './token.service';
+import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from './token.service';
 
 const MAX_SESSIONS = 5;
 
@@ -42,4 +42,34 @@ export async function loginUser(email: string, password: string) {
   );
   if (!matchedCount) throw badCredentials(); // deleted meanwhile: the session was never stored
   return { accessToken, refreshToken, user };
+}
+
+// A valid refresh JWT whose digest is gone was already used: end every session of that user.
+async function revokeAll(userId: string): Promise<never> {
+  await User.updateOne({ _id: userId }, { $set: { refreshTokenHashes: [] } });
+  throw new AppError(401, 'UNAUTHENTICATED', 'Refresh token is no longer valid');
+}
+
+export async function refreshSession(token: string) {
+  const { sub } = verifyRefreshToken(token);
+  const accessToken = signAccessToken(sub);
+  const refreshToken = signRefreshToken(sub);
+  // One atomic match-and-replace, so a token can never produce two successors.
+  const user = await User.findOneAndUpdate(
+    { _id: sub, refreshTokenHashes: hashToken(token) },
+    { $set: { 'refreshTokenHashes.$': hashToken(refreshToken) } },
+    { projection: { _id: 1 } },
+  );
+  if (!user) await revokeAll(sub);
+  return { accessToken, refreshToken };
+}
+
+export async function logoutUser(token: string): Promise<void> {
+  const { sub } = verifyRefreshToken(token);
+  const digest = hashToken(token);
+  const { matchedCount } = await User.updateOne(
+    { _id: sub, refreshTokenHashes: digest },
+    { $pull: { refreshTokenHashes: digest } },
+  );
+  if (!matchedCount) await revokeAll(sub);
 }

@@ -1,9 +1,10 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { User } from '../../src/models/user.model';
+import { tokenPairSchema } from '../../src/schemas/auth.schema';
 import { userDtoSchema } from '../../src/schemas/user.schema';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
-import { createUser } from '../helpers/factories';
+import { accessTokenFor, createUser } from '../helpers/factories';
 
 const app = createApp();
 const input = { email: 'ann@example.com', name: 'Ann', password: 'password123' };
@@ -76,5 +77,79 @@ describe('POST /auth/login', () => {
     const res = await login({ email: 'ann@example.com' });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+const refresh = (refreshToken: string) => request(app).post('/auth/refresh').send({ refreshToken });
+const logout = (refreshToken: string) => request(app).post('/auth/logout').send({ refreshToken });
+
+async function signIn(): Promise<string> {
+  const { user, password } = await createUser();
+  const res = await login({ email: user.email, password });
+  return res.body.refreshToken;
+}
+
+describe('POST /auth/refresh', () => {
+  it('returns a new pair and rejects the old token afterwards', async () => {
+    const old = await signIn();
+    const res = await refresh(old);
+    expect(res.status).toBe(200);
+    expect(tokenPairSchema.parse(res.body).refreshToken).not.toBe(old);
+    expect((await refresh(old)).status).toBe(401);
+  });
+
+  it('revokes the newer token after reuse, but not another user', async () => {
+    const old = await signIn();
+    const other = await signIn();
+    const newer = (await refresh(old)).body.refreshToken;
+    expect((await refresh(old)).status).toBe(401);
+    expect((await refresh(newer)).status).toBe(401);
+    expect((await refresh(other)).status).toBe(200);
+  });
+
+  it('answers two concurrent refreshes with one 200 and one 401', async () => {
+    const token = await signIn();
+    const results = await Promise.all([refresh(token), refresh(token)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+    const winner = results.find((r) => r.status === 200);
+    expect((await refresh(winner?.body.refreshToken)).status).toBe(401);
+  });
+
+  it('returns 400 for a missing body', async () => {
+    const res = await request(app).post('/auth/refresh');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('returns 401 for an access token', async () => {
+    const { user } = await createUser();
+    const res = await refresh(accessTokenFor(user));
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: { code: 'UNAUTHENTICATED', message: 'Invalid token' } });
+  });
+});
+
+describe('POST /auth/logout', () => {
+  it('returns an empty 204, after which the token cannot refresh', async () => {
+    const token = await signIn();
+    const res = await logout(token);
+    expect(res.status).toBe(204);
+    expect(res.text).toBe('');
+    expect((await refresh(token)).status).toBe(401);
+  });
+
+  it('returns 401 for an already-used token', async () => {
+    const token = await signIn();
+    await logout(token);
+    expect((await logout(token)).status).toBe(401);
+  });
+
+  it('returns 401 for an unknown token', async () => {
+    expect((await logout('unknown')).status).toBe(401);
+  });
+
+  it('returns 400 for a missing body', async () => {
+    const res = await request(app).post('/auth/logout');
+    expect(res.status).toBe(400);
   });
 });
