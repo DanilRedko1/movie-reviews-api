@@ -1,0 +1,28 @@
+import { createApp } from './app';
+import { env } from './config/env';
+import { connectDb, disconnectDb } from './db';
+
+async function main(): Promise<void> {
+  await connectDb(env.MONGODB_URI);
+  const server = createApp().listen(env.PORT, () => {
+    console.log(`Listening on port ${env.PORT}`);
+  });
+
+  const shutdown = (): void => {
+    server.close(() => {
+      disconnectDb()
+        .then(() => process.exit(0))
+        .catch((err) => {
+          console.error(err);
+          process.exit(1);
+        });
+    });
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

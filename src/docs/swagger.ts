@@ -1,0 +1,40 @@
+import path from 'node:path';
+import swaggerJsdoc from 'swagger-jsdoc';
+import { z } from 'zod';
+
+const errorSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    details: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
+  }),
+});
+
+// Add a schema here and `$ref: '#/components/schemas/<Name>'` works in any @openapi block.
+export const documentedSchemas: Record<string, z.ZodType> = {
+  Error: errorSchema,
+};
+
+export function buildOpenApiDocument(): Record<string, unknown> {
+  const schemas = Object.fromEntries(
+    Object.entries(documentedSchemas).map(([name, schema]) => {
+      const jsonSchema: Record<string, unknown> = z.toJSONSchema(schema);
+      delete jsonSchema.$schema; // OpenAPI 3.1 documents carry their own dialect
+      return [name, jsonSchema];
+    }),
+  );
+  // Same extension as this file: .ts from source (tsx, ts-jest), .js when built.
+  const routes = path.resolve(__dirname, '..', 'routes', `*${path.extname(__filename)}`);
+  return swaggerJsdoc({
+    definition: {
+      openapi: '3.1.0',
+      info: { title: 'Movie Reviews API', version: '1.0.0' },
+      components: {
+        securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+        schemas,
+      },
+    },
+    // Forward slashes only: backslashes break globbing on Windows.
+    apis: [routes.replace(/\\/g, '/')],
+  }) as Record<string, unknown>;
+}
