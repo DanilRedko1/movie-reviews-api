@@ -1,6 +1,14 @@
 import path from 'node:path';
 import swaggerJsdoc from 'swagger-jsdoc';
 import { z } from 'zod';
+import {
+  loginBody,
+  loginResponseSchema,
+  refreshBody,
+  registerBody,
+  tokenPairSchema,
+} from '../schemas/auth.schema';
+import { userDtoSchema } from '../schemas/user.schema';
 
 const errorSchema = z.object({
   error: z.object({
@@ -13,6 +21,12 @@ const errorSchema = z.object({
 // Add a schema here and `$ref: '#/components/schemas/<Name>'` works in any @openapi block.
 export const documentedSchemas: Record<string, z.ZodType> = {
   Error: errorSchema,
+  User: userDtoSchema,
+  RegisterRequest: registerBody,
+  LoginRequest: loginBody,
+  RefreshRequest: refreshBody,
+  TokenPair: tokenPairSchema,
+  LoginResponse: loginResponseSchema,
 };
 
 export function buildOpenApiDocument(): Record<string, unknown> {
