@@ -44,10 +44,22 @@ describe('ensureAdmin', () => {
   });
 
   it('promotes an existing user, keeping password, name and sessions', async () => {
-    await createUser({ email: input.email, name: 'Ann', refreshTokenHashes: ['digest'] });
+    await createUser({ email: input.email, name: 'Ann', password: input.password, refreshTokenHashes: ['digest'] });
     const before = await stored();
     await expect(ensureAdmin({ ...input, email: ' ROOT@Example.com  ' })).resolves.toBe('promoted');
     expect(await stored()).toEqual({ ...before, role: 'admin', updatedAt: expect.any(Date) });
+    expect(await User.countDocuments()).toBe(1);
+  });
+
+  it('refuses to promote an account that has another password', async () => {
+    await createUser({ email: input.email, password: 'someone else', refreshTokenHashes: ['digest'] });
+    const before = await stored();
+    await expect(ensureAdmin(input)).rejects.toMatchObject({
+      status: 409,
+      code: 'CONFLICT',
+      message: 'An account with this email already exists and ADMIN_PASSWORD is not its password',
+    });
+    expect(await stored()).toEqual(before);
     expect(await User.countDocuments()).toBe(1);
   });
 

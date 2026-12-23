@@ -198,7 +198,7 @@ One central error handler, registered after the routes, maps these to the shape 
 - **Logout:** removes the presented refresh digest and returns `204`. If the digest was not stored, it is treated as reuse. Access tokens already issued stay valid until they expire (at most 15 minutes); this is a documented limitation.
 - **Secrets:** only in `.env`, which is git-ignored; `.env.example` is checked in with empty secret values. Tokens, passwords and hashes never appear in responses or logs.
 - **Rate limit:** `/auth/register`, `/auth/login` and `/auth/refresh` share one counter per IP, 10 requests per 15 minutes by default. Successful requests count too.
-- **First admin:** `npm run seed:admin` reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME`, and is safe to run more than once. Further admins are made with `PATCH /users/:id/role`. An admin cannot change their own role.
+- **First admin:** `npm run seed:admin` reads `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME`, and is safe to run more than once. An existing account is promoted only if `ADMIN_PASSWORD` is its password, because anyone can register an unverified email. Further admins are made with `PATCH /users/:id/role`. An admin cannot change their own role.
 
 ## 7. Authorization matrix (R05)
 
