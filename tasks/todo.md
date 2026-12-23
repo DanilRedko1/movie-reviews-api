@@ -39,7 +39,7 @@ Each milestone ends green (lint, typecheck, build, tests) and is committed and p
 - [ ] `requireRole` middleware
 - [ ] `PATCH /users/:id/role`; changing your own role is rejected
 - [ ] Admin override on movies and reviews
-- [ ] `seed:admin` script
+- [x] `seed:admin` script
 
 ## M6: docs and release
 - [ ] Swagger audit: every route, status, security setting, `$ref` and request example checked against the spec table
