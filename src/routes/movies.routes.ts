@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { create, get, list } from '../controllers/movies.controller';
+import { create, get, list, remove, update } from '../controllers/movies.controller';
 import { authenticate } from '../middleware/authenticate';
 import { validate } from '../middleware/validate';
 import { idParams } from '../schemas/common.schema';
-import { createMovieBody, listMoviesQuery } from '../schemas/movie.schema';
+import { createMovieBody, listMoviesQuery, updateMovieBody } from '../schemas/movie.schema';
 
 export const moviesRouter = Router();
 
@@ -100,3 +100,87 @@ moviesRouter.get('/', validate({ query: listMoviesQuery }), list);
  *             schema: { $ref: '#/components/schemas/Error' }
  */
 moviesRouter.get('/:id', validate({ params: idParams }), get);
+
+/**
+ * @openapi
+ * /movies/{id}:
+ *   patch:
+ *     tags: [Movies]
+ *     summary: Update a movie as its creator or an admin
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F]{24}$' } }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/UpdateMovieRequest' }
+ *           example: { description: Updated description. }
+ *     responses:
+ *       200:
+ *         description: The updated movie
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Movie' }
+ *       400:
+ *         description: Malformed movie ID or invalid update
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: A valid access token is required
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       403:
+ *         description: Only the movie creator or an admin can update it
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       404:
+ *         description: Movie not found
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       409:
+ *         description: A movie with this title and year already exists
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+moviesRouter.patch('/:id', authenticate, validate({ params: idParams, body: updateMovieBody }), update);
+
+/**
+ * @openapi
+ * /movies/{id}:
+ *   delete:
+ *     tags: [Movies]
+ *     summary: Delete a movie as its creator or an admin
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F]{24}$' } }
+ *     responses:
+ *       204:
+ *         description: Movie deleted
+ *       400:
+ *         description: Malformed movie ID
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: A valid access token is required
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       403:
+ *         description: Only the movie creator or an admin can delete it
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       404:
+ *         description: Movie not found
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+moviesRouter.delete('/:id', authenticate, validate({ params: idParams }), remove);
