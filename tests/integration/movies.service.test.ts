@@ -1,7 +1,7 @@
 import mongoose, { Types } from 'mongoose';
 import { Movie } from '../../src/models/movie.model';
-import { createMovieBody } from '../../src/schemas/movie.schema';
-import { createMovie, getMovie } from '../../src/services/movies.service';
+import { createMovieBody, listMoviesQuery } from '../../src/schemas/movie.schema';
+import { createMovie, getMovie, listMovies } from '../../src/services/movies.service';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
 import { createMovie as movieFixture, createUser } from '../helpers/factories';
 
@@ -52,4 +52,63 @@ it('fails when saving changes to a movie deleted after it was loaded', async () 
   await Movie.deleteOne({ _id: movie._id });
   loaded.description = 'Updated description';
   await expect(loaded.save()).rejects.toBeInstanceOf(mongoose.Error.DocumentNotFoundError);
+});
+
+describe('listMovies', () => {
+  const list = (query: Record<string, string> = {}) => listMovies(listMoviesQuery.parse(query));
+
+  it('matches title substrings case-insensitively and treats punctuation literally', async () => {
+    const matching = await movieFixture({ title: 'Heat. (1995)' });
+    await movieFixture({ title: 'Heat X 1995' });
+    await movieFixture({ title: 'Another film' });
+    for (const q of ['HEAT.', '.', '(']) {
+      const result = await list({ q });
+      expect(result.items.map(({ movie }) => movie.id)).toEqual([matching.id]);
+      expect(result.total).toBe(1);
+    }
+  });
+
+  it('filters by normalized genre, year, director and actor, separately or together', async () => {
+    const matching = await movieFixture({
+      title: 'Heat', releaseYear: 1995, genres: ['drama', 'crime'], director: 'Michael Mann', actors: ['Al Pacino'],
+    });
+    await movieFixture({ title: 'Other film', releaseYear: 2010, genres: ['comedy'] });
+    const filters = { genre: 'Drama', year: '1995', director: 'mann', actor: 'PACINO' };
+    for (const query of [filters, ...Object.entries(filters).map(([key, value]) => ({ [key]: value }))]) {
+      const result = await list(query);
+      expect(result.items.map(({ movie }) => movie.id)).toEqual([matching.id]);
+      expect(result.total).toBe(1);
+    }
+  });
+
+  it('sorts by title without regard to case and can sort by year descending', async () => {
+    const first = await movieFixture({ title: 'a film', releaseYear: 2000 });
+    const second = await movieFixture({ title: 'Z Film', releaseYear: 2020 });
+    const byTitle = await list({ sort: 'title', order: 'asc' });
+    const byYear = await list({ sort: 'releaseYear', order: 'desc' });
+    expect(byTitle.items.map(({ movie }) => movie.id)).toEqual([first.id, second.id]);
+    expect(byYear.items.map(({ movie }) => movie.id)).toEqual([second.id, first.id]);
+  });
+
+  it('uses newest first and an ID tiebreak, keeping the filtered count across pages', async () => {
+    const old = await movieFixture({ createdAt: new Date('2025-01-01') });
+    const tied = await Promise.all([
+      movieFixture({ createdAt: new Date('2026-01-01') }),
+      movieFixture({ createdAt: new Date('2026-01-01') }),
+    ]);
+    await movieFixture({ genres: ['comedy'] });
+    const expected = [...tied.map((movie) => movie.id).sort().reverse(), old.id];
+    for (const page of ['1', '2', '3']) {
+      const result = await list({ genre: 'drama', page, limit: '2' });
+      const offset = (Number(page) - 1) * 2;
+      expect(result.items.map(({ movie }) => movie.id)).toEqual(expected.slice(offset, offset + 2));
+      expect(result.total).toBe(3);
+    }
+  });
+
+  it('returns an empty page and the count for a very large page number', async () => {
+    await movieFixture();
+    await expect(list({ page: String(Number.MAX_SAFE_INTEGER), limit: '100' }))
+      .resolves.toMatchObject({ items: [], total: 1 });
+  });
 });
