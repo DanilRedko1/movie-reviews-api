@@ -161,7 +161,7 @@ moviesRouter.patch('/:id', authenticate, validate({ params: idParams, body: upda
  *       - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F]{24}$' } }
  *     responses:
  *       204:
- *         description: Movie deleted
+ *         description: Movie and its reviews deleted
  *       400:
  *         description: Malformed movie ID
  *         content:
