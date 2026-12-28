@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { env } from '../../src/config/env';
 import { type IMovie, Movie } from '../../src/models/movie.model';
+import { type IReview, Review } from '../../src/models/review.model';
 import { type IUser, User, type UserDocument } from '../../src/models/user.model';
 import { signAccessToken } from '../../src/services/token.service';
 
@@ -31,4 +32,10 @@ export async function createMovie(overrides: Partial<IMovie> = {}) {
     ...overrides,
     createdBy,
   });
+}
+
+export async function createReview(overrides: Partial<IReview> = {}) {
+  const movie = overrides.movie ?? (await createMovie())._id;
+  const author = overrides.author ?? (await createUser()).user._id;
+  return Review.create({ rating: 4, text: 'Tight plot', ...overrides, movie, author });
 }
