@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { create, get } from '../controllers/movies.controller';
+import { create, get, list } from '../controllers/movies.controller';
 import { authenticate } from '../middleware/authenticate';
 import { validate } from '../middleware/validate';
 import { idParams } from '../schemas/common.schema';
-import { createMovieBody } from '../schemas/movie.schema';
+import { createMovieBody, listMoviesQuery } from '../schemas/movie.schema';
 
 export const moviesRouter = Router();
 
@@ -43,6 +43,36 @@ export const moviesRouter = Router();
  *             schema: { $ref: '#/components/schemas/Error' }
  */
 moviesRouter.post('/', authenticate, validate({ body: createMovieBody }), create);
+
+/**
+ * @openapi
+ * /movies:
+ *   get:
+ *     tags: [Movies]
+ *     summary: Search, filter and browse the movie catalogue
+ *     parameters:
+ *       - { name: q, in: query, description: Case-insensitive title substring, schema: { type: string, maxLength: 100 } }
+ *       - { name: genre, in: query, schema: { type: string, minLength: 1, maxLength: 30 } }
+ *       - { name: year, in: query, description: Release year through five years from the current year, schema: { type: integer, minimum: 1888 } }
+ *       - { name: director, in: query, description: Case-insensitive director substring, schema: { type: string, minLength: 1, maxLength: 100 } }
+ *       - { name: actor, in: query, description: Case-insensitive actor substring, schema: { type: string, minLength: 1, maxLength: 100 } }
+ *       - { name: sort, in: query, schema: { type: string, enum: [title, releaseYear, createdAt], default: createdAt } }
+ *       - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: desc } }
+ *       - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+ *       - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+ *     responses:
+ *       200:
+ *         description: A page of matching movies and their rating statistics
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/MoviePage' }
+ *       400:
+ *         description: Invalid search or pagination parameters
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+moviesRouter.get('/', validate({ query: listMoviesQuery }), list);
 
 /**
  * @openapi
