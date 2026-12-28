@@ -8,6 +8,7 @@ import {
   registerBody,
   tokenPairSchema,
 } from '../schemas/auth.schema';
+import { createMovieBody, movieDtoSchema, moviePageSchema, updateMovieBody } from '../schemas/movie.schema';
 import { userDtoSchema } from '../schemas/user.schema';
 
 const errorSchema = z.object({
@@ -27,6 +28,10 @@ export const documentedSchemas: Record<string, z.ZodType> = {
   RefreshRequest: refreshBody,
   TokenPair: tokenPairSchema,
   LoginResponse: loginResponseSchema,
+  Movie: movieDtoSchema,
+  CreateMovieRequest: createMovieBody,
+  UpdateMovieRequest: updateMovieBody,
+  MoviePage: moviePageSchema,
 };
 
 export function buildOpenApiDocument(): Record<string, unknown> {
@@ -43,6 +48,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
     definition: {
       openapi: '3.1.0',
       info: { title: 'Movie Reviews API', version: '1.0.0' },
+      tags: ['Auth', 'Users', 'Movies', 'Reviews'].map((name) => ({ name })),
       components: {
         securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
         schemas,
