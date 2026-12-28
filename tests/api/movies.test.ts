@@ -114,3 +114,68 @@ describe('GET /movies', () => {
     },
   );
 });
+
+describe.each([['PATCH'], ['DELETE']] as const)('%s /movies/:id authorization', (method) => {
+  function change(id: string, authorization?: string) {
+    const res = method === 'PATCH' ? request(app).patch(`/movies/${id}`).send({ title: 'Changed' })
+      : request(app).delete(`/movies/${id}`);
+    return authorization ? res.set('Authorization', authorization) : res;
+  }
+
+  it.each(['owner', 'admin'] as const)('allows the %s', async (caller) => {
+    const { user } = await createUser({ role: caller === 'admin' ? 'admin' : 'user' });
+    const movie = await createMovie(caller === 'owner' ? { createdBy: user._id } : {});
+    const res = await change(movie.id, authHeaderFor(user));
+    if (method === 'PATCH') {
+      expect(res.status).toBe(200);
+      expect(movieDtoSchema.parse(res.body)).toMatchObject({ title: 'Changed', createdBy: movie.createdBy.toString() });
+    } else {
+      expect(res.status).toBe(204);
+      expect((await request(app).get(`/movies/${movie.id}`)).status).toBe(404);
+    }
+  });
+
+  it('rejects a different user and preserves the movie', async () => {
+    const movie = await createMovie();
+    const { user } = await createUser();
+    const res = await change(movie.id, authHeaderFor(user));
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toBe('You may only change your own movies');
+    expect((await Movie.findById(movie.id).orFail()).title).toBe(movie.title);
+  });
+
+  it('requires a session', async () => {
+    const movie = await createMovie();
+    expect((await change(movie.id)).status).toBe(401);
+    expect((await Movie.findById(movie.id).orFail()).title).toBe(movie.title);
+  });
+
+  it.each([[missingId(), 404], ['bad', 400]])('returns the right error for %s', async (id, status) => {
+    const { user } = await createUser();
+    expect((await change(id, authHeaderFor(user))).status).toBe(status);
+  });
+});
+
+describe('PATCH /movies/:id validation', () => {
+  it.each([{ createdBy: 'a'.repeat(24) }, { reviewCount: 2 }, { id: 'a'.repeat(24) }, {}])(
+    'rejects %j and preserves the movie',
+    async (fields) => {
+      const { user } = await createUser();
+      const movie = await createMovie({ createdBy: user._id });
+      const res = await request(app).patch(`/movies/${movie.id}`).set('Authorization', authHeaderFor(user)).send(fields);
+      expect(res.status).toBe(400);
+      const stored = await Movie.findById(movie.id).orFail();
+      expect(stored.updatedAt).toEqual(movie.updatedAt);
+    },
+  );
+
+  it('returns 409 if the new title and year are already taken', async () => {
+    const { user } = await createUser();
+    await createMovie(input);
+    const movie = await createMovie({ createdBy: user._id, releaseYear: input.releaseYear });
+    const res = await request(app).patch(`/movies/${movie.id}`).set('Authorization', authHeaderFor(user))
+      .send({ title: 'HEAT' });
+    expect(res.status).toBe(409);
+    expect((await Movie.findById(movie.id).orFail()).title).toBe(movie.title);
+  });
+});

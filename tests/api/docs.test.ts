@@ -31,6 +31,8 @@ const ENDPOINTS: { method: string; path: string; auth: Auth; statuses: number[] 
   { method: 'post', path: '/movies', auth: 'user', statuses: [201, 400, 401, 409] },
   { method: 'get', path: '/movies', auth: 'public', statuses: [200, 400] },
   { method: 'get', path: '/movies/{id}', auth: 'public', statuses: [200, 400, 404] },
+  { method: 'patch', path: '/movies/{id}', auth: 'owner or admin', statuses: [200, 400, 401, 403, 404, 409] },
+  { method: 'delete', path: '/movies/{id}', auth: 'owner or admin', statuses: [204, 400, 401, 403, 404] },
 ];
 
 interface Operation {
