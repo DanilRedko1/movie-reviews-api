@@ -1,6 +1,8 @@
 import type { Types } from 'mongoose';
+import type { IReview } from '../models/review.model';
 import type { UserDocument } from '../models/user.model';
 import type { MovieDto } from '../schemas/movie.schema';
+import type { ReviewDto } from '../schemas/review.schema';
 import type { UserDto } from '../schemas/user.schema';
 import { NO_RATINGS, type RatingStats } from '../services/ratings.service';
 
@@ -42,5 +44,17 @@ export function toMovieDto(movie: MovieFields, stats: RatingStats = NO_RATINGS):
     averageRating: stats.averageRating,
     createdAt: movie.createdAt.toISOString(),
     updatedAt: movie.updatedAt.toISOString(),
+  };
+}
+
+export function toReviewDto(review: IReview & { _id: Types.ObjectId }, authorName = 'Deleted user'): ReviewDto {
+  return {
+    id: review._id.toString(),
+    movieId: review.movie.toString(),
+    author: { id: review.author.toString(), name: authorName },
+    rating: review.rating,
+    text: review.text,
+    createdAt: review.createdAt.toISOString(),
+    updatedAt: review.updatedAt.toISOString(),
   };
 }
