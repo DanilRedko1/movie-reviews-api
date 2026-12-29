@@ -1,7 +1,7 @@
-import { mongo } from 'mongoose';
+import { mongo, type QueryFilter } from 'mongoose';
 import { AppError } from '../errors/AppError';
-import { Movie } from '../models/movie.model';
-import type { CreateMovieBody } from '../schemas/movie.schema';
+import { type IMovie, Movie, MOVIE_COLLATION } from '../models/movie.model';
+import type { CreateMovieBody, ListMoviesQuery } from '../schemas/movie.schema';
 import { NO_RATINGS } from './ratings.service';
 
 function handleDuplicateMovie(err: unknown): never {
@@ -27,4 +27,27 @@ async function findMovie(id: string) {
 
 export async function getMovie(id: string) {
   return { movie: await findMovie(id), stats: NO_RATINGS };
+}
+
+export async function listMovies({ q, genre, year, director, actor, sort, order, page, limit }: ListMoviesQuery) {
+  const filter: QueryFilter<IMovie> = {};
+  // shortcut: unanchored regex scans the collection; add a text index if the catalogue grows large
+  const contains = (value: string) => ({ $regex: value.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'), $options: 'i' });
+  if (q) filter.title = contains(q);
+  if (genre) filter.genres = genre;
+  if (year !== undefined) filter.releaseYear = year;
+  if (director) filter.director = contains(director);
+  if (actor) filter.actors = contains(actor);
+
+  const direction = order === 'asc' ? 1 : -1;
+  const offset = (page - 1) * limit;
+  // An offset beyond safe integer precision is already past any practical catalogue.
+  const movies = Number.isSafeInteger(offset)
+    ? Movie.find(filter).collation(MOVIE_COLLATION).sort({ [sort]: direction, _id: direction }).skip(offset).limit(limit)
+    : Promise.resolve([]);
+  const [results, total] = await Promise.all([
+    movies,
+    Movie.countDocuments(filter).collation(MOVIE_COLLATION),
+  ]);
+  return { items: results.map((movie) => ({ movie, stats: NO_RATINGS })), page, limit, total };
 }

@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { Movie } from '../../src/models/movie.model';
-import { movieDtoSchema } from '../../src/schemas/movie.schema';
+import { movieDtoSchema, moviePageSchema } from '../../src/schemas/movie.schema';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
 import { authHeaderFor, createMovie, createUser } from '../helpers/factories';
 
@@ -80,4 +80,37 @@ describe('GET /movies/:id', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
+});
+
+describe('GET /movies', () => {
+  it('returns the default public page with rating statistics', async () => {
+    const movie = await createMovie();
+    const res = await request(app).get('/movies');
+    expect(res.status).toBe(200);
+    expect(moviePageSchema.parse(res.body)).toMatchObject({
+      items: [{ id: movie.id, reviewCount: 0, averageRating: null }], page: 1, limit: 20, total: 1,
+    });
+  });
+
+  it.each(['limit=101', 'unknown=x', 'q%5B%24ne%5D=x', 'genre=crime&genre=drama'])(
+    'rejects invalid query %s',
+    async (query) => {
+      const res = await request(app).get(`/movies?${query}`);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    },
+  );
+
+  it.each([['q', 'heat'], ['genre', 'CRIME'], ['year', '1995'], ['director', 'mann'], ['actor', 'pacino']])(
+    'filters by %s through HTTP',
+    async (key, value) => {
+      const movie = await createMovie({ ...input, actors: ['Al Pacino'] });
+      await createMovie();
+      const res = await request(app).get('/movies').query({ [key]: value });
+      expect(res.status).toBe(200);
+      const page = moviePageSchema.parse(res.body);
+      expect(page.total).toBe(1);
+      expect(page.items.map(({ id }) => id)).toEqual([movie.id]);
+    },
+  );
 });
