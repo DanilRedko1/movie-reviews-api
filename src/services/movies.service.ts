@@ -1,9 +1,10 @@
 import { mongo, type QueryFilter } from 'mongoose';
 import { AppError } from '../errors/AppError';
-import { type IMovie, Movie, MOVIE_COLLATION } from '../models/movie.model';
+import { type IMovie, Movie, MOVIE_COLLATION, type MovieDocument } from '../models/movie.model';
+import { Review } from '../models/review.model';
 import type { CreateMovieBody, ListMoviesQuery, UpdateMovieBody } from '../schemas/movie.schema';
 import { type Actor, canModify } from './policy';
-import { NO_RATINGS } from './ratings.service';
+import { getRatingStats, NO_RATINGS } from './ratings.service';
 
 function handleDuplicateMovie(err: unknown): never {
   if (err instanceof mongo.MongoServerError && err.code === 11000) {
@@ -27,7 +28,12 @@ async function findMovie(id: string) {
 }
 
 export async function getMovie(id: string) {
-  return { movie: await findMovie(id), stats: NO_RATINGS };
+  return withRatings(await findMovie(id));
+}
+
+async function withRatings(movie: MovieDocument) {
+  const stats = await getRatingStats([movie.id]);
+  return { movie, stats: stats.get(movie.id) ?? NO_RATINGS };
 }
 
 export async function listMovies({ q, genre, year, director, actor, sort, order, page, limit }: ListMoviesQuery) {
@@ -50,7 +56,13 @@ export async function listMovies({ q, genre, year, director, actor, sort, order,
     movies,
     Movie.countDocuments(filter).collation(MOVIE_COLLATION),
   ]);
-  return { items: results.map((movie) => ({ movie, stats: NO_RATINGS })), page, limit, total };
+  const stats = await getRatingStats(results.map((movie) => movie.id));
+  return {
+    items: results.map((movie) => ({ movie, stats: stats.get(movie.id) ?? NO_RATINGS })),
+    page,
+    limit,
+    total,
+  };
 }
 
 async function findModifiable(actor: Actor, id: string) {
@@ -69,11 +81,13 @@ export async function updateMovie(actor: Actor, id: string, patch: UpdateMovieBo
   } catch (err) {
     handleDuplicateMovie(err);
   }
-  return { movie, stats: NO_RATINGS };
+  return withRatings(movie);
 }
 
 export async function deleteMovie(actor: Actor, id: string): Promise<void> {
   const movie = await findModifiable(actor, id);
   const { deletedCount } = await Movie.deleteOne({ _id: movie._id });
   if (!deletedCount) throw new AppError(404, 'NOT_FOUND', 'Movie not found');
+  // shortcut: no transaction (needs a replica set); a review created in the same instant can be orphaned, unreachable through movie routes
+  await Review.deleteMany({ movie: movie._id });
 }

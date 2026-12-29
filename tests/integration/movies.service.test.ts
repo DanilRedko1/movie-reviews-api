@@ -1,9 +1,10 @@
 import mongoose, { Types } from 'mongoose';
 import { Movie } from '../../src/models/movie.model';
+import { Review } from '../../src/models/review.model';
 import { createMovieBody, listMoviesQuery } from '../../src/schemas/movie.schema';
 import { createMovie, deleteMovie, getMovie, listMovies, updateMovie } from '../../src/services/movies.service';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
-import { createMovie as movieFixture, createUser } from '../helpers/factories';
+import { createMovie as movieFixture, createReview, createUser } from '../helpers/factories';
 
 const input = { title: 'Heat', releaseYear: 1995, genres: ['crime'], director: 'Michael Mann' };
 const missingId = () => new Types.ObjectId().toString();
@@ -137,6 +138,17 @@ describe('movie changes', () => {
     const movie = await movieFixture();
     await deleteMovie({ id: movie.createdBy.toString(), role: 'user' }, movie.id);
     expect(await Movie.exists({ _id: movie._id })).toBeNull();
+  });
+
+  it('deletes just the reviews of the deleted movie', async () => {
+    const movie = await movieFixture();
+    const [first, second, other] = await Promise.all([
+      createReview({ movie: movie._id }), createReview({ movie: movie._id }), createReview(),
+    ]);
+    await deleteMovie({ id: movie.createdBy.toString(), role: 'user' }, movie.id);
+    expect(await Movie.exists({ _id: movie._id })).toBeNull();
+    expect(await Review.countDocuments({ _id: { $in: [first._id, second._id] } })).toBe(0);
+    expect(await Review.exists({ _id: other._id })).not.toBeNull();
   });
 
   it('blocks another user from updating or deleting the movie', async () => {

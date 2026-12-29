@@ -4,7 +4,7 @@ import { createApp } from '../../src/app';
 import { Movie } from '../../src/models/movie.model';
 import { movieDtoSchema, moviePageSchema } from '../../src/schemas/movie.schema';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
-import { authHeaderFor, createMovie, createUser } from '../helpers/factories';
+import { authHeaderFor, createMovie, createReview, createUser } from '../helpers/factories';
 
 const app = createApp();
 const input = { title: 'Heat', releaseYear: 1995, genres: ['crime'], director: 'Michael Mann' };
@@ -177,5 +177,45 @@ describe('PATCH /movies/:id validation', () => {
       .send({ title: 'HEAT' });
     expect(res.status).toBe(409);
     expect((await Movie.findById(movie.id).orFail()).title).toBe(movie.title);
+  });
+});
+
+describe('movie rating summaries and cascade deletion', () => {
+  it('attaches per-movie rating statistics to a page, including movies with no reviews', async () => {
+    const [first, second, unrated] = await Promise.all([createMovie(), createMovie(), createMovie()]);
+    await Promise.all([
+      createReview({ movie: first._id, rating: 4 }),
+      createReview({ movie: first._id, rating: 5 }),
+      createReview({ movie: second._id, rating: 2 }),
+    ]);
+    const res = await request(app).get('/movies');
+    expect(res.status).toBe(200);
+    const { items } = moviePageSchema.parse(res.body);
+    expect(items).toHaveLength(3);
+    expect(items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: first.id, reviewCount: 2, averageRating: 4.5 }),
+      expect.objectContaining({ id: second.id, reviewCount: 1, averageRating: 2 }),
+      expect.objectContaining({ id: unrated.id, reviewCount: 0, averageRating: null }),
+    ]));
+  });
+
+  it('includes the current rating statistics in a movie update response', async () => {
+    const { user } = await createUser();
+    const movie = await createMovie({ createdBy: user._id });
+    await createReview({ movie: movie._id, rating: 3 });
+    const res = await request(app).patch(`/movies/${movie.id}`)
+      .set('Authorization', authHeaderFor(user)).send({ description: 'Revised' });
+    expect(res.status).toBe(200);
+    expect(movieDtoSchema.parse(res.body)).toMatchObject({ description: 'Revised', reviewCount: 1, averageRating: 3 });
+  });
+
+  it('removes reviews when an admin deletes their movie', async () => {
+    const { user } = await createUser({ role: 'admin' });
+    const review = await createReview();
+    const moviePath = `/movies/${review.movie.toString()}`;
+    const res = await request(app).delete(moviePath).set('Authorization', authHeaderFor(user));
+    expect(res.status).toBe(204);
+    expect((await request(app).get(`${moviePath}/reviews`)).status).toBe(404);
+    expect((await request(app).get(`/reviews/${review.id}`)).status).toBe(404);
   });
 });

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 import { Review } from '../../src/models/review.model';
 import { User } from '../../src/models/user.model';
+import { movieDtoSchema } from '../../src/schemas/movie.schema';
 import { reviewDtoSchema, reviewPageSchema } from '../../src/schemas/review.schema';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
 import { authHeaderFor, createMovie, createReview, createUser } from '../helpers/factories';
@@ -186,5 +187,39 @@ describe('PATCH /reviews/:id validation', () => {
     const res = await request(app).patch(reviewUrl(review.id)).set('Authorization', authHeaderFor(user)).send(patch);
     expect(res.status).toBe(400);
     expect((await Review.findById(review.id).orFail()).updatedAt).toEqual(review.updatedAt);
+  });
+});
+
+describe('spec brief: rating a movie', () => {
+  it('updates the movie summary and rejects a duplicate without changing it', async () => {
+    const [movie, { user }] = await Promise.all([createMovie(), createUser()]);
+    const post = (rating: number) => request(app).post(movieReviews(movie.id))
+      .set('Authorization', authHeaderFor(user)).send({ ...input, rating });
+    const expectStats = async (reviewCount: number, averageRating: number | null) => {
+      const res = await request(app).get(`/movies/${movie.id}`);
+      expect(res.status).toBe(200);
+      expect(movieDtoSchema.parse(res.body)).toMatchObject({ reviewCount, averageRating });
+    };
+
+    const created = await post(4);
+    expect(created.status).toBe(201);
+    const review = reviewDtoSchema.parse(created.body);
+    await expectStats(1, 4);
+    expect((await post(1)).status).toBe(409);
+    expect(await Review.countDocuments({ movie: movie._id })).toBe(1);
+    await expectStats(1, 4);
+
+    const updated = await request(app).patch(reviewUrl(review.id)).set('Authorization', authHeaderFor(user))
+      .send({ rating: 5 });
+    expect(updated.status).toBe(200);
+    await expectStats(1, 5);
+    expect((await request(app).delete(reviewUrl(review.id)).set('Authorization', authHeaderFor(user))).status).toBe(204);
+    await expectStats(0, null);
+  });
+
+  it('rejects an anonymous rating and leaves the movie unreviewed', async () => {
+    const movie = await createMovie();
+    expect((await request(app).post(movieReviews(movie.id)).send(input)).status).toBe(401);
+    expect(await Review.countDocuments({ movie: movie._id })).toBe(0);
   });
 });
