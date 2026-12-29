@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { Review } from '../../src/models/review.model';
 import { User } from '../../src/models/user.model';
-import { createReview, getReview, listReviews } from '../../src/services/reviews.service';
+import { createReview, deleteReview, getReview, listReviews, updateReview } from '../../src/services/reviews.service';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
 import { createMovie, createReview as reviewFixture, createUser } from '../helpers/factories';
 
@@ -75,5 +75,37 @@ describe('getReview', () => {
     const review = await reviewFixture();
     await User.deleteOne({ _id: review.author });
     expect(await getReview(review.id)).toMatchObject({ review: { author: review.author }, authorName: undefined });
+  });
+});
+
+describe('review changes', () => {
+  it('updates and deletes a review for its author', async () => {
+    const review = await reviewFixture();
+    const actor = { id: review.author.toString(), role: 'user' } as const;
+    const result = await updateReview(actor, review.id, { rating: 5 });
+    expect(result.review.rating).toBe(5);
+    expect(result.review.text).toBe(review.text);
+    await deleteReview(actor, review.id);
+    expect(await Review.exists({ _id: review._id })).toBeNull();
+  });
+
+  it('keeps the author and parent movie immutable', async () => {
+    const review = await reviewFixture();
+    const actor = { id: review.author.toString(), role: 'user' } as const;
+    const patch = { text: 'Updated', author: new Types.ObjectId(), movie: new Types.ObjectId() };
+    await updateReview(actor, review.id, patch);
+    const stored = await Review.findById(review.id).orFail();
+    expect(stored.text).toBe('Updated');
+    expect(stored.author.equals(review.author)).toBe(true);
+    expect(stored.movie.equals(review.movie)).toBe(true);
+  });
+
+  it('does not change the review when another user attempts to modify it', async () => {
+    const review = await reviewFixture();
+    const { user } = await createUser();
+    const actor = { id: user.id, role: 'user' } as const;
+    await expect(updateReview(actor, review.id, { rating: 5 })).rejects.toMatchObject({ status: 403 });
+    await expect(deleteReview(actor, review.id)).rejects.toMatchObject({ status: 403 });
+    expect((await Review.findById(review.id).orFail()).rating).toBe(review.rating);
   });
 });

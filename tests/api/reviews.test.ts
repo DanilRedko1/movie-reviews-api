@@ -130,3 +130,61 @@ describe('GET /reviews/:id', () => {
     expect((await request(app).get(reviewUrl(id))).status).toBe(status);
   });
 });
+
+describe.each([['PATCH'], ['DELETE']] as const)('%s /reviews/:id authorization', (method) => {
+  function change(id: string, authorization?: string) {
+    const res = method === 'PATCH' ? request(app).patch(reviewUrl(id)).send({ rating: 5, text: 'Even better' })
+      : request(app).delete(reviewUrl(id));
+    return authorization ? res.set('Authorization', authorization) : res;
+  }
+
+  it.each(['author', 'admin'] as const)('allows the %s to modify the review', async (caller) => {
+    const { user } = await createUser({ role: caller === 'admin' ? 'admin' : 'user' });
+    const review = await createReview(caller === 'author' ? { author: user._id } : {});
+    const res = await change(review.id, authHeaderFor(user));
+    if (method === 'PATCH') {
+      expect(res.status).toBe(200);
+      expect(reviewDtoSchema.parse(res.body)).toMatchObject({
+        id: review.id,
+        movieId: review.movie.toString(),
+        author: { id: review.author.toString() },
+        rating: 5,
+        text: 'Even better',
+        createdAt: review.createdAt.toISOString(),
+      });
+    } else {
+      expect(res.status).toBe(204);
+      expect(await Review.exists({ _id: review._id })).toBeNull();
+      expect((await request(app).get(reviewUrl(review.id))).status).toBe(404);
+    }
+  });
+
+  it('rejects a different signed-in user and preserves the review', async () => {
+    const [{ user }, review] = await Promise.all([createUser(), createReview()]);
+    const res = await change(review.id, authHeaderFor(user));
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toBe('You may only change your own reviews');
+    expect(await Review.findById(review.id).orFail()).toMatchObject({ rating: review.rating, text: review.text });
+  });
+
+  it('requires a session', async () => {
+    const review = await createReview();
+    expect((await change(review.id)).status).toBe(401);
+    expect(await Review.findById(review.id).orFail()).toMatchObject({ rating: review.rating, text: review.text });
+  });
+
+  it.each([[missingId(), 404], ['bad', 400]])('returns the right error for %s', async (id, status) => {
+    const { user } = await createUser();
+    expect((await change(id, authHeaderFor(user))).status).toBe(status);
+  });
+});
+
+describe('PATCH /reviews/:id validation', () => {
+  it.each([{ author: missingId() }, { movie: missingId() }, {}])('rejects %j and leaves the review unchanged', async (patch) => {
+    const { user } = await createUser();
+    const review = await createReview({ author: user._id });
+    const res = await request(app).patch(reviewUrl(review.id)).set('Authorization', authHeaderFor(user)).send(patch);
+    expect(res.status).toBe(400);
+    expect((await Review.findById(review.id).orFail()).updatedAt).toEqual(review.updatedAt);
+  });
+});

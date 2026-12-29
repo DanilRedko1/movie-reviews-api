@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { create, get, list } from '../controllers/reviews.controller';
+import { create, get, list, remove, update } from '../controllers/reviews.controller';
 import { authenticate } from '../middleware/authenticate';
 import { validate } from '../middleware/validate';
 import { idParams } from '../schemas/common.schema';
-import { createReviewBody, listReviewsQuery, movieIdParams } from '../schemas/review.schema';
+import { createReviewBody, listReviewsQuery, movieIdParams, updateReviewBody } from '../schemas/review.schema';
 
 export const reviewsRouter = Router();
 
@@ -106,3 +106,82 @@ reviewsRouter.get('/movies/:movieId/reviews', validate({ params: movieIdParams, 
  *             schema: { $ref: '#/components/schemas/Error' }
  */
 reviewsRouter.get('/reviews/:id', validate({ params: idParams }), get);
+
+/**
+ * @openapi
+ * /reviews/{id}:
+ *   patch:
+ *     tags: [Reviews]
+ *     summary: Update a review as its author or an admin
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F]{24}$' } }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/UpdateReviewRequest' }
+ *           example: { rating: 5 }
+ *     responses:
+ *       200:
+ *         description: The updated review
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Review' }
+ *       400:
+ *         description: Malformed review ID or invalid update
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: A valid access token is required
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       403:
+ *         description: Only the author or an admin can modify this review
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       404:
+ *         description: Review not found
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+reviewsRouter.patch('/reviews/:id', authenticate, validate({ params: idParams, body: updateReviewBody }), update);
+
+/**
+ * @openapi
+ * /reviews/{id}:
+ *   delete:
+ *     tags: [Reviews]
+ *     summary: Delete a review as its author or an admin
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F]{24}$' } }
+ *     responses:
+ *       204:
+ *         description: Review deleted
+ *       400:
+ *         description: Malformed review ID
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: A valid access token is required
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       403:
+ *         description: Only the author or an admin can modify this review
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       404:
+ *         description: Review not found
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+reviewsRouter.delete('/reviews/:id', authenticate, validate({ params: idParams }), remove);

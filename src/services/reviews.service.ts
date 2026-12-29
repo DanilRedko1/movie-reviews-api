@@ -3,7 +3,8 @@ import { AppError } from '../errors/AppError';
 import { Movie } from '../models/movie.model';
 import { Review } from '../models/review.model';
 import { User } from '../models/user.model';
-import type { CreateReviewBody, ListReviewsQuery } from '../schemas/review.schema';
+import type { CreateReviewBody, ListReviewsQuery, UpdateReviewBody } from '../schemas/review.schema';
+import { type Actor, canModify } from './policy';
 
 async function ensureMovieExists(movieId: string): Promise<void> {
   if (!(await Movie.exists({ _id: movieId }))) {
@@ -59,4 +60,25 @@ async function findReview(id: string) {
 export async function getReview(id: string) {
   const review = await findReview(id);
   return { review, authorName: await getAuthorName(review.author) };
+}
+
+async function findModifiable(actor: Actor, id: string) {
+  const review = await findReview(id);
+  if (!canModify(actor, review.author.toString())) {
+    throw new AppError(403, 'FORBIDDEN', 'You may only change your own reviews');
+  }
+  return review;
+}
+
+export async function updateReview(actor: Actor, id: string, patch: UpdateReviewBody) {
+  const review = await findModifiable(actor, id);
+  review.set(patch);
+  await review.save();
+  return { review, authorName: await getAuthorName(review.author) };
+}
+
+export async function deleteReview(actor: Actor, id: string): Promise<void> {
+  const review = await findModifiable(actor, id);
+  const { deletedCount } = await Review.deleteOne({ _id: review._id });
+  if (!deletedCount) throw new AppError(404, 'NOT_FOUND', 'Review not found');
 }
