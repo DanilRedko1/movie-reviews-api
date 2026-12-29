@@ -28,6 +28,8 @@ const ENDPOINTS: { method: string; path: string; auth: Auth; statuses: number[] 
   { method: 'post', path: '/auth/refresh', auth: 'refresh token in body', statuses: [200, 400, 401, 429] },
   { method: 'post', path: '/auth/logout', auth: 'refresh token in body', statuses: [204, 400, 401] },
   { method: 'get', path: '/users/me', auth: 'user', statuses: [200, 401] },
+  { method: 'post', path: '/movies', auth: 'user', statuses: [201, 400, 401, 409] },
+  { method: 'get', path: '/movies/{id}', auth: 'public', statuses: [200, 400, 404] },
 ];
 
 interface Operation {

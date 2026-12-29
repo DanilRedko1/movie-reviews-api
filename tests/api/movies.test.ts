@@ -1,0 +1,83 @@
+import { Types } from 'mongoose';
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { Movie } from '../../src/models/movie.model';
+import { movieDtoSchema } from '../../src/schemas/movie.schema';
+import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
+import { authHeaderFor, createMovie, createUser } from '../helpers/factories';
+
+const app = createApp();
+const input = { title: 'Heat', releaseYear: 1995, genres: ['crime'], director: 'Michael Mann' };
+const missingId = () => new Types.ObjectId().toString();
+
+beforeAll(connectTestDb);
+beforeEach(clearTestDb);
+afterAll(disconnectTestDb);
+
+describe('POST /movies', () => {
+  it.each(['user', 'admin'] as const)('creates a movie owned by the signed-in %s', async (role) => {
+    const { user } = await createUser({ role });
+    const res = await request(app).post('/movies').set('Authorization', authHeaderFor(user)).send(input);
+    expect(res.status).toBe(201);
+    expect(movieDtoSchema.parse(res.body)).toMatchObject({
+      ...input, createdBy: user.id, actors: [], description: '', reviewCount: 0, averageRating: null,
+    });
+  });
+
+  it('requires a session', async () => {
+    const res = await request(app).post('/movies').send(input);
+    expect(res.status).toBe(401);
+    expect(await Movie.countDocuments()).toBe(0);
+  });
+
+  it.each([{ releaseYear: 1800 }, { createdBy: 'a'.repeat(24) }])('rejects invalid input %j', async (fields) => {
+    const { user } = await createUser();
+    const res = await request(app).post('/movies').set('Authorization', authHeaderFor(user)).send({ ...input, ...fields });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(await Movie.countDocuments()).toBe(0);
+  });
+
+  it('rejects a duplicate title with different casing', async () => {
+    const { user } = await createUser();
+    await createMovie(input);
+    const res = await request(app).post('/movies').set('Authorization', authHeaderFor(user))
+      .send({ ...input, title: 'HEAT' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('CONFLICT');
+    expect(await Movie.countDocuments()).toBe(1);
+  });
+
+  it('stores only one movie during concurrent duplicate submissions', async () => {
+    const { user } = await createUser();
+    const post = () => request(app).post('/movies').set('Authorization', authHeaderFor(user)).send(input);
+    const results = await Promise.all([post(), post()]);
+    expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
+    expect(await Movie.countDocuments()).toBe(1);
+  });
+});
+
+describe('GET /movies/:id', () => {
+  it('reads the public movie by either casing of its ID', async () => {
+    const movie = await createMovie();
+    for (const id of [movie.id, movie.id.toUpperCase()]) {
+      const res = await request(app).get(`/movies/${id}`);
+      expect(res.status).toBe(200);
+      expect(movieDtoSchema.parse(res.body)).toMatchObject({
+        id: movie.id, reviewCount: 0, averageRating: null,
+      });
+    }
+  });
+
+  it('returns 404 for an unknown ID', async () => {
+    const res = await request(app).get(`/movies/${missingId()}`);
+    expect(res.status).toBe(404);
+    expect(res.body.error.message).toBe('Movie not found');
+  });
+
+  it.each(['bad', '%E0%A4%A'])('returns 400 for %s', async (id) => {
+    const res = await request(app).get(`/movies/${id}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});

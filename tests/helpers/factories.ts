@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { env } from '../../src/config/env';
+import { type IMovie, Movie } from '../../src/models/movie.model';
 import { type IUser, User, type UserDocument } from '../../src/models/user.model';
 import { signAccessToken } from '../../src/services/token.service';
 
@@ -19,3 +20,15 @@ export async function createUser(overrides: Partial<IUser> & { password?: string
 
 export const accessTokenFor = (user: UserDocument) => signAccessToken(user._id.toString());
 export const authHeaderFor = (user: UserDocument) => `Bearer ${accessTokenFor(user)}`;
+
+export async function createMovie(overrides: Partial<IMovie> = {}) {
+  const createdBy = overrides.createdBy ?? (await createUser()).user._id;
+  return Movie.create({
+    title: `Movie ${randomUUID()}`,
+    releaseYear: 2000,
+    genres: ['drama'],
+    director: 'Test Director',
+    ...overrides,
+    createdBy,
+  });
+}
