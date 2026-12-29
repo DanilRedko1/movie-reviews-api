@@ -1,7 +1,8 @@
 import { mongo, type QueryFilter } from 'mongoose';
 import { AppError } from '../errors/AppError';
 import { type IMovie, Movie, MOVIE_COLLATION } from '../models/movie.model';
-import type { CreateMovieBody, ListMoviesQuery } from '../schemas/movie.schema';
+import type { CreateMovieBody, ListMoviesQuery, UpdateMovieBody } from '../schemas/movie.schema';
+import { type Actor, canModify } from './policy';
 import { NO_RATINGS } from './ratings.service';
 
 function handleDuplicateMovie(err: unknown): never {
@@ -50,4 +51,29 @@ export async function listMovies({ q, genre, year, director, actor, sort, order,
     Movie.countDocuments(filter).collation(MOVIE_COLLATION),
   ]);
   return { items: results.map((movie) => ({ movie, stats: NO_RATINGS })), page, limit, total };
+}
+
+async function findModifiable(actor: Actor, id: string) {
+  const movie = await findMovie(id);
+  if (!canModify(actor, movie.createdBy.toString())) {
+    throw new AppError(403, 'FORBIDDEN', 'You may only change your own movies');
+  }
+  return movie;
+}
+
+export async function updateMovie(actor: Actor, id: string, patch: UpdateMovieBody) {
+  const movie = await findModifiable(actor, id);
+  movie.set(patch);
+  try {
+    await movie.save();
+  } catch (err) {
+    handleDuplicateMovie(err);
+  }
+  return { movie, stats: NO_RATINGS };
+}
+
+export async function deleteMovie(actor: Actor, id: string): Promise<void> {
+  const movie = await findModifiable(actor, id);
+  const { deletedCount } = await Movie.deleteOne({ _id: movie._id });
+  if (!deletedCount) throw new AppError(404, 'NOT_FOUND', 'Movie not found');
 }

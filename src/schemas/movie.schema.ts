@@ -18,7 +18,7 @@ export const createMovieBody = z.strictObject({
 export const updateMovieBody = createMovieBody.partial().refine(
   (fields) => Object.values(fields).some((value) => value !== undefined),
   'At least one field is required',
-);
+).meta({ minProperties: 1 });
 
 export const listMoviesQuery = z.strictObject({
   q: z.string().trim().max(100).optional(),

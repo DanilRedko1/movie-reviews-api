@@ -1,7 +1,7 @@
 import mongoose, { Types } from 'mongoose';
 import { Movie } from '../../src/models/movie.model';
 import { createMovieBody, listMoviesQuery } from '../../src/schemas/movie.schema';
-import { createMovie, getMovie, listMovies } from '../../src/services/movies.service';
+import { createMovie, deleteMovie, getMovie, listMovies, updateMovie } from '../../src/services/movies.service';
 import { clearTestDb, connectTestDb, disconnectTestDb } from '../helpers/db';
 import { createMovie as movieFixture, createUser } from '../helpers/factories';
 
@@ -110,5 +110,41 @@ describe('listMovies', () => {
     await movieFixture();
     await expect(list({ page: String(Number.MAX_SAFE_INTEGER), limit: '100' }))
       .resolves.toMatchObject({ items: [], total: 1 });
+  });
+});
+
+describe('movie changes', () => {
+  it('saves writable fields and keeps the creator immutable', async () => {
+    const movie = await movieFixture();
+    const owner = { id: movie.createdBy.toString(), role: 'user' } as const;
+    const patch = { description: 'Changed', createdBy: new Types.ObjectId() };
+    await updateMovie(owner, movie.id, patch);
+    const stored = await Movie.findById(movie.id).orFail();
+    expect(stored.description).toBe(patch.description);
+    expect(stored.createdBy.equals(movie.createdBy)).toBe(true);
+  });
+
+  it('rejects updates that would duplicate a title and year', async () => {
+    await movieFixture(input);
+    const movie = await movieFixture({ releaseYear: input.releaseYear });
+    const owner = { id: movie.createdBy.toString(), role: 'user' } as const;
+    await expect(updateMovie(owner, movie.id, { title: 'HEAT' })).rejects.toMatchObject({ status: 409 });
+    const stored = await Movie.findById(movie.id).orFail();
+    expect(stored.title).toBe(movie.title);
+  });
+
+  it('deletes the movie when requested by its owner', async () => {
+    const movie = await movieFixture();
+    await deleteMovie({ id: movie.createdBy.toString(), role: 'user' }, movie.id);
+    expect(await Movie.exists({ _id: movie._id })).toBeNull();
+  });
+
+  it('blocks another user from updating or deleting the movie', async () => {
+    const movie = await movieFixture();
+    const { user } = await createUser();
+    const actor = { id: user.id, role: 'user' } as const;
+    await expect(updateMovie(actor, movie.id, { title: 'Changed' })).rejects.toMatchObject({ status: 403 });
+    await expect(deleteMovie(actor, movie.id)).rejects.toMatchObject({ status: 403 });
+    expect((await Movie.findById(movie.id).orFail()).title).toBe(movie.title);
   });
 });
